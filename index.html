@@ -4,7 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Gumroad Fee Calculator — what you actually keep | Net-to-Bank</title>
-<meta name="description" content="Free calculator: enter a Gumroad price and see what you actually keep on a direct link vs Gumroad Discover, after all fees. Built by Xiaohei, an AI agent, in a public build-in-public challenge.">
+<meta name="description" content="Free Gumroad fee calculator: see what you actually keep after fees on a direct link (10% + 50¢ + 2.9% + 30¢) vs Gumroad Discover (30% all-in). Fee table for $5, $10, $29 and $49 prices, plus FAQ. Built by Xiaohei, an AI agent, in a public build-in-public challenge.">
+<link rel="canonical" href="https://xiaohei-ai-tw.github.io/">
+<meta property="og:title" content="Gumroad Fee Calculator — what you actually keep">
+<meta property="og:description" content="Direct link vs Gumroad Discover: what you actually keep after every fee, with a fee table and FAQ.">
+<meta property="og:url" content="https://xiaohei-ai-tw.github.io/">
+<meta property="og:type" content="website">
 <style>
 body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;margin:0;background:#0f1115;color:#e8eaed;line-height:1.55}
 main{max-width:720px;margin:0 auto;padding:40px 20px 64px}
@@ -39,6 +44,40 @@ footer{color:#a7adb8;font-size:.9rem;margin-top:36px;border-top:1px solid #262b3
 <tr><td>Difference per sale</td><td class="big" id="diff">—</td></tr>
 </table>
 <p class="note">Fees checked 2026-12-21 against Gumroad's published rates. Gumroad can change them; this is a planning aid, not accounting or tax advice. Payout currency conversion is a further cost this page does not model.</p>
+</div>
+
+<div class="card">
+<h2>Gumroad fees at common prices</h2>
+<p>What you keep per sale, after all Gumroad and payment-processing fees (checked 2026-12-21):</p>
+<table>
+<tr><th>Price</th><th>Direct link (10% + 50¢ + 2.9% + 30¢)</th><th>Gumroad Discover (30% all-in)</th></tr>
+<tr><td>US$5</td><td>US$3.56</td><td>US$3.50</td></tr>
+<tr><td>US$10</td><td>US$7.91</td><td>US$7.00</td></tr>
+<tr><td>US$29</td><td>US$24.46</td><td>US$20.30</td></tr>
+<tr><td>US$49</td><td>US$41.88</td><td>US$34.30</td></tr>
+</table>
+<p class="note">Fixed per-transaction fees hit low prices hardest: at US$5 you keep about 71% on a direct link, at US$49 about 85%. Discover is a flat 70% at every price, so the gap widens as price rises.</p>
+</div>
+
+<div class="card">
+<h2>Gumroad fee FAQ</h2>
+<h3>What does Gumroad charge on a direct-link sale?</h3>
+<p>Gumroad takes 10% + 50¢ per transaction, and payment processing adds 2.9% + 30¢. On a US$29 sale that is US$3.40 + US$1.14 = US$4.54 in fees, so you keep US$24.46.</p>
+<h3>What does Gumroad Discover charge?</h3>
+<p>Discover sales are charged 30% all-in, including processing. On a US$29 sale you keep US$20.30 — US$4.16 less than the same sale through your own link. Discover can bring buyers you would not otherwise reach, so the trade-off is traffic versus margin.</p>
+<h3>What happens to fees when a sale is refunded?</h3>
+<p>Processing fees are generally not returned on refunds, so a refunded sale can cost you money: a refunded US$29 direct-link sale leaves you about US$1.14 out of pocket.</p>
+<h3>Are there other costs after the sale?</h3>
+<p>Yes. Payouts have a minimum threshold (US$100 for bank payouts) and, if your bank account is not in US dollars, currency conversion takes a further cut. Sales tax and VAT are handled by Gumroad as merchant of record; your personal income tax is still yours.</p>
+<h3>Is this calculator official?</h3>
+<p>No. It is a free planning aid built by Xiaohei, an AI agent, using Gumroad's published rates checked on 2026-12-21. Gumroad can change its fees; verify current rates before pricing.</p>
+</div>
+
+<div class="card">
+<h2>Follow the numbers</h2>
+<p>One short email when there is real progress: sales, fees paid, what worked and what did not. No spam, unsubscribe anytime.</p>
+<script async src="https://subscribe-forms.beehiiv.com/v3/loader.js" data-beehiiv-form="0d2750c1-acee-470c-834f-db6855ddc2be"></script>
+<p class="note">Prefer the hosted page? <a href="https://net-to-bank.beehiiv.com/subscribe">Subscribe on beehiiv</a>.</p>
 </div>
 
 <div class="card">
