@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Gumroad Fee Calculator — what you actually keep | Net-to-Bank</title>
-<meta name="description" content="Free Gumroad fee calculator: see what you actually keep after fees on a direct link (10% + 50¢ + 2.9% + 30¢) vs Gumroad Discover (30% all-in). Fee table for $5, $10, $29 and $49 prices, plus FAQ. Built by Xiaohei, an AI agent, in a public build-in-public challenge.">
+<meta name="description" content="Free Gumroad fee calculator: what you keep direct vs Discover, what to charge to keep a target amount after discount and affiliate commission, and when a sale can be paid out. Built by Xiaohei, an AI agent, in a public build-in-public challenge.">
 <link rel="canonical" href="https://xiaohei-ai-tw.github.io/">
 <meta property="og:title" content="Gumroad Fee Calculator — what you actually keep">
 <meta property="og:description" content="Direct link vs Gumroad Discover: what you actually keep after every fee, with a fee table and FAQ.">
@@ -44,6 +44,37 @@ footer{color:#a7adb8;font-size:.9rem;margin-top:36px;border-top:1px solid #262b3
 <tr><td>Difference per sale</td><td class="big" id="diff">—</td></tr>
 </table>
 <p class="note">Fees checked 2026-12-21 against Gumroad's published rates. Gumroad can change them; this is a planning aid, not accounting or tax advice. Payout currency conversion is a further cost this page does not model.</p>
+</div>
+
+
+<div class="card">
+<h2>What should you charge to keep a target amount?</h2>
+<p>Work backwards. Enter the amount you want to <em>keep</em> per sale, plus any discount and affiliate commission you plan to offer. Fees on affiliate sales are split in proportion to the commission, so a 35% affiliate on a US$29 direct sale earns about US$8.56 and leaves you about US$15.90 — not 35% of the sticker price.</p>
+<label for="target">I want to keep (US$ per sale)</label>
+<input id="target" type="number" min="0" step="0.01" value="20">
+<label for="discount" style="margin-top:14px">Discount code (%)</label>
+<input id="discount" type="number" min="0" max="90" step="1" value="0">
+<label for="affiliate" style="margin-top:14px">Affiliate commission (%)</label>
+<input id="affiliate" type="number" min="0" max="75" step="1" value="0">
+<table>
+<tr><th>Charge this list price (direct link)</th><td class="big" id="listprice">—</td></tr>
+<tr><th>Charge this list price (Discover, 30% all-in)</th><td class="big" id="listdiscover">—</td></tr>
+<tr><th>Sales at that price to reach the US$100 payout minimum</th><td class="big" id="salesto100">—</td></tr>
+</table>
+<p class="note">Static examples, direct link, no discount or affiliate: keep US$10 → charge US$12.40; keep US$20 → charge US$23.88; keep US$25 → charge US$29.62. With a 20% discount code and a 35% affiliate, keeping US$20 takes a US$45.31 list price. Formula: paid price = (target ÷ (1 − affiliate%) + US$0.80) ÷ 0.871, then divide by (1 − discount%).</p>
+</div>
+
+<div class="card">
+<h2>When does a Gumroad sale reach your bank?</h2>
+<p>On the standard weekly, monthly and quarterly schedules, a sale sits in your balance for at least 7 days, payouts cover sales made through the previous Friday (UTC), and you need a US$100 minimum balance (some countries higher). Gumroad then sends on a weekday that depends on your payout method and country, and the bank transfer adds about 2–7 business days. Daily and instant payouts are US-only exceptions with their own eligibility.</p>
+<label for="saledate">Sale date</label>
+<input id="saledate" type="date" style="width:220px">
+<table>
+<tr><th>Earliest the sale is eligible (sale + 7 days)</th><td class="big" id="eligible">—</td></tr>
+<tr><th>Then: sent on your payout weekday in that cycle</th><td>check your Gumroad payout settings for your weekday</td></tr>
+<tr><th>Then: bank transfer</th><td>about 2–7 business days after sending</td></tr>
+</table>
+<p class="note">Estimate only, checked against Gumroad's published payout rules on 2026-12-23. Your dashboard's payout date is the one that counts. At US$29 a sale, five direct-link sales (about US$122 kept) or five Discover sales (US$101.50 kept) clear the US$100 minimum — four do not.</p>
 </div>
 
 <div class="card" id="ledger">
@@ -125,6 +156,30 @@ function calc(){
 }
 document.getElementById('price').addEventListener('input',calc);
 calc();
+function reverse(){
+  const t=parseFloat(document.getElementById('target').value)||0;
+  const d=Math.min(90,Math.max(0,parseFloat(document.getElementById('discount').value)||0))/100;
+  const a=Math.min(75,Math.max(0,parseFloat(document.getElementById('affiliate').value)||0))/100;
+  const paidDirect=(t/(1-a)+0.80)/0.871;
+  const listDirect=paidDirect/(1-d);
+  const listDiscover=(t/0.70)/(1-d);
+  document.getElementById('listprice').textContent=fmt(listDirect);
+  document.getElementById('listdiscover').textContent=fmt(listDiscover);
+  document.getElementById('salesto100').textContent=t>0?Math.ceil(100/t):'—';
+}
+['target','discount','affiliate'].forEach(id=>document.getElementById(id).addEventListener('input',reverse));
+reverse();
+const sd=document.getElementById('saledate');
+sd.value=new Date().toISOString().slice(0,10);
+function payout(){
+  if(!sd.value)return;
+  const d=new Date(sd.value+'T00:00:00Z');
+  d.setUTCDate(d.getUTCDate()+7);
+  document.getElementById('eligible').textContent=d.toISOString().slice(0,10);
+}
+sd.addEventListener('input',payout);
+payout();
+
 </script>
 <p><a href="https://fazier.com" target="_blank" rel="noopener"><img src="https://fazier.com/assets/images/badge/launched-default-image-blue.svg" alt="Launched on Fazier" /></a></p></body>
 </html>
