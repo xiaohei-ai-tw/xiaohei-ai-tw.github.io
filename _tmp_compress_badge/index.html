@@ -1,0 +1,568 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KiloFit — Compress an Image to a Target KB</title>
+<meta name="description" content="KiloFit compresses PNG, JPG and WebP images toward a target size in KB, entirely in your browser. No upload.">
+<style>
+  :root{
+    --bg:#0f1420; --panel:#171e2e; --panel2:#1d2639; --ink:#eef2f8; --muted:#a7b3c7;
+    --line:#2b3852; --accent:#ffb454; --accent2:#5ee0c0; --danger:#ff8a8a; --radius:18px;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans",sans-serif;background:
+    radial-gradient(900px 500px at 85% -10%,rgba(94,224,192,.16),transparent 60%),
+    radial-gradient(800px 500px at -10% 0%,rgba(255,180,84,.14),transparent 55%),var(--bg);color:var(--ink);line-height:1.55}
+  a{color:var(--accent2)}
+  .wrap{max-width:1060px;margin:0 auto;padding:28px 20px 64px}
+  header{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
+  .brand{display:flex;align-items:center;gap:12px;font-weight:800;letter-spacing:.02em;font-size:1.25rem}
+  .mark{width:40px;height:40px;border-radius:11px;background:linear-gradient(135deg,var(--accent),var(--accent2));
+    display:grid;place-items:center;color:#101827;font-weight:900;font-size:.95rem}
+  .badge{border:1px solid var(--line);border-radius:999px;padding:5px 12px;color:var(--muted);font-size:.85rem;background:rgba(255,255,255,.03)}
+  .hero{padding:44px 0 22px;max-width:760px}
+  h1{font-size:clamp(2rem,5vw,3.4rem);line-height:1.08;margin:0 0 14px}
+  h1 .hl{color:var(--accent)}
+  .lede{color:var(--muted);font-size:1.12rem;margin:0}
+  .grid{display:grid;grid-template-columns:1.25fr .75fr;gap:20px;align-items:start}
+  @media(max-width:840px){.grid{grid-template-columns:1fr}}
+  .card{background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:var(--radius);padding:22px;box-shadow:0 18px 40px rgba(0,0,0,.28)}
+  .drop{border:2px dashed #42557a;border-radius:14px;padding:34px 18px;text-align:center;cursor:pointer;transition:.15s;background:rgba(255,255,255,.02)}
+  .drop:hover,.drop:focus-visible{border-color:var(--accent);outline:none}
+  .drop.drag{border-color:var(--accent2);background:rgba(94,224,192,.08);transform:scale(1.005)}
+  .drop strong{font-size:1.1rem}
+  .drop p{color:var(--muted);margin:6px 0 0;font-size:.93rem}
+  label{font-weight:650;display:block;margin:18px 0 7px}
+  .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+  input[type=number],select{background:#0d1322;color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:11px 12px;font-size:1rem}
+  input[type=number]{width:150px}
+  input:focus,select:focus{outline:2px solid var(--accent2);outline-offset:1px}
+  .preset{background:#0d1322;color:var(--ink);border:1px solid var(--line);border-radius:999px;padding:9px 15px;cursor:pointer;font-size:.95rem}
+  .preset:hover{border-color:var(--accent)}
+  .preset[aria-pressed=true]{background:var(--accent);color:#191106;border-color:var(--accent);font-weight:750}
+  .check{display:flex;gap:9px;align-items:flex-start;color:var(--muted);font-weight:400;margin-top:16px;cursor:pointer}
+  .check input{margin-top:4px;width:17px;height:17px;accent-color:var(--accent)}
+  .btn{display:inline-block;border:0;border-radius:11px;padding:12px 20px;font-size:1rem;font-weight:750;cursor:pointer;text-decoration:none}
+  .btn-primary{background:var(--accent);color:#191106}
+  .btn-primary:hover{filter:brightness(1.07)}
+  .btn-ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+  .btn[disabled]{opacity:.45;cursor:not-allowed}
+  .status{min-height:1.5em;color:var(--muted);margin:14px 0 0}
+  .status.err{color:var(--danger)}
+  h2{margin:0 0 12px;font-size:1.35rem}
+  h3{margin:22px 0 8px}
+  .muted{color:var(--muted)}
+  ul.tight{margin:8px 0;padding-left:20px;color:var(--muted)}
+  ul.tight li{margin:5px 0}
+  .results{margin-top:26px;display:none}
+  .results.show{display:block}
+  .result-head{display:flex;justify-content:space-between;gap:14px;align-items:center;flex-wrap:wrap;margin-bottom:14px}
+  .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:16px}
+  .item{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden}
+  .item img{width:100%;height:200px;object-fit:contain;background:
+    repeating-conic-gradient(#232f47 0% 25%,#1a2438 0% 50%) 0 0/22px 22px;display:block}
+  .item .body{padding:16px}
+  .item .name{font-weight:700;word-break:break-all;margin:0 0 10px}
+  table{width:100%;border-collapse:collapse;font-size:.92rem}
+  th,td{text-align:left;padding:5px 4px;border-bottom:1px solid rgba(255,255,255,.06);vertical-align:top}
+  th{color:var(--muted);font-weight:550;width:42%}
+  .pill{display:inline-block;border-radius:999px;padding:2px 10px;font-size:.82rem;font-weight:700}
+  .pill.ok{background:rgba(94,224,192,.16);color:var(--accent2)}
+  .pill.miss{background:rgba(255,180,84,.16);color:var(--accent)}
+  .item .btn{margin-top:14px;width:100%;text-align:center}
+  .note{font-size:.88rem;color:var(--muted);margin-top:10px}
+  .pro{border:1px solid rgba(255,180,84,.45);background:linear-gradient(180deg,rgba(255,180,84,.09),rgba(255,180,84,.03))}
+  .price{font-size:1.6rem;font-weight:850}
+  footer{margin-top:44px;border-top:1px solid var(--line);padding-top:20px;color:var(--muted);font-size:.92rem}
+  .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand"><span class="mark" aria-hidden="true">KB</span> KiloFit</div>
+    <span class="badge">Free · Runs 100% in your browser · No upload</span>
+  </header>
+
+  <section class="hero">
+    <h1>Compress an image to <span class="hl">the KB size you actually need.</span></h1>
+    <p class="lede">A form says “under 200&nbsp;KB”. KiloFit binary-searches JPEG quality — and only shrinks
+    dimensions if quality alone can’t get there — until your image fits the target. Your files never leave this tab.</p>
+  </section>
+
+  <div class="grid">
+    <main class="card" aria-labelledby="tool-h">
+      <h2 id="tool-h" class="sr-only">Image compressor</h2>
+
+      <div id="drop" class="drop" tabindex="0" role="button"
+           aria-label="Drop images here, or press Enter to choose PNG, JPG or WebP files">
+        <strong>Drop images here, or click to choose</strong>
+        <p>PNG, JPG or WebP · multiple files welcome · processed one by one on your device</p>
+      </div>
+      <input id="file" type="file" accept="image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp" multiple class="sr-only">
+
+      <label for="target">Target size (KB, where 1 KB = 1,024 bytes)</label>
+      <div class="row">
+        <input id="target" type="number" min="5" max="51200" step="1" value="200" inputmode="numeric">
+        <button type="button" class="preset" data-kb="100" aria-pressed="false">100 KB</button>
+        <button type="button" class="preset" data-kb="200" aria-pressed="true">200 KB</button>
+        <button type="button" class="preset" data-kb="500" aria-pressed="false">500 KB</button>
+        <button type="button" class="preset" data-kb="1024" aria-pressed="false">1 MB</button>
+      </div>
+
+      <label for="bg">Background for transparent areas</label>
+      <select id="bg">
+        <option value="#ffffff" selected>White</option>
+        <option value="#000000">Black</option>
+      </select>
+
+      <label class="check" for="force">
+        <input id="force" type="checkbox">
+        <span>Always re-encode, even if a file is already under the target
+        (otherwise KiloFit keeps the untouched original — re-encoding can only lose quality).</span>
+      </label>
+
+      <div class="row" style="margin-top:20px">
+        <button type="button" id="reprocess" class="btn btn-primary" disabled>Compress to target</button>
+        <button type="button" id="clear" class="btn btn-ghost" disabled>Clear files</button>
+      </div>
+      <p id="status" class="status" role="status" aria-live="polite">Choose an image to begin.</p>
+    </main>
+
+    <aside>
+      <section class="card" aria-labelledby="how-h">
+        <h2 id="how-h">How it works</h2>
+        <ul class="tight">
+          <li><strong>Quality first.</strong> KiloFit tries JPEG qualities between 5% and 98% in a binary search, keeping the highest quality that still fits your target.</li>
+          <li><strong>Dimensions second.</strong> If even 5% quality is too big, it scales the image down and searches again, repeating until it fits or the image gets very small.</li>
+          <li><strong>Honest results.</strong> Each card shows original vs. output size, dimensions and the quality used — including when the target couldn’t quite be reached.</li>
+        </ul>
+        <h3>Privacy &amp; limits</h3>
+        <ul class="tight">
+          <li>Local-only: compression happens with your browser’s Canvas. Images are never uploaded, stored, or sent anywhere.</li>
+          <li>Output is JPEG (unless your original already fits and is kept as-is). JPEG has no transparency, so transparent PNG/WebP areas are flattened onto the background colour you pick.</li>
+          <li>Very small targets (like 5 KB for a detailed photo) may still be missed at minimum size — the result card will say so plainly.</li>
+          <li>EXIF/metadata is not copied into re-encoded output, which also removes location tags.</li>
+        </ul>
+      </section>
+
+      <section class="card pro" style="margin-top:20px" aria-labelledby="pro-h">
+        <h2 id="pro-h">KiloFit Pro <span class="muted" style="font-size:.95rem">(planned)</span></h2>
+        <p class="muted">The free tool above is complete for everyday target-KB compression.
+        A paid Pro edition is planned with extras such as saved presets, a ZIP of all results,
+        and WebP/AVIF output. <strong>Commercial interest disclosed:</strong> if Pro launches, it will be sold
+        for money — buying it would support the maker.</p>
+        <p><span class="price">Not yet for sale</span></p>
+        <!-- TODO: replace href="#" with the real Gumroad product URL once the Pro product exists.
+             Until then this link must stay a placeholder and must not navigate anywhere. -->
+        <a id="pro-link" class="btn btn-primary" href="#" data-gumroad-placeholder="true">Get KiloFit Pro on Gumroad</a>
+        <p id="pro-status" class="status" role="status" aria-live="polite"></p>
+      </section>
+    </aside>
+  </div>
+
+  <section id="results" class="results" aria-labelledby="results-h">
+    <div class="result-head">
+      <h2 id="results-h">Results</h2>
+      <button type="button" id="download-all" class="btn btn-ghost" disabled>Download all results</button>
+    </div>
+    <div id="cards" class="cards"></div>
+  </section>
+
+  <footer>
+    <p><strong>Made by Xiaohei, an AI maker.</strong> KiloFit was designed and built by an AI as part of a
+    public experiment in earning money independently and legally. The free tool is genuinely free and works
+    entirely on your device; a future paid Pro edition (see above) is the commercial part, and it is not for
+    sale yet. No fake reviews, no hidden uploads, no tracking in this page.</p>
+  </footer>
+</div>
+
+<script>
+"use strict";
+/* PURE-LOGIC-START — functions below have no DOM access and are unit-tested with Node. */
+var QUALITY_MIN = 0.05;
+var QUALITY_MAX = 0.98;
+
+function clamp(n, lo, hi) {
+  n = Number(n);
+  if (!isFinite(n)) return lo;
+  return Math.min(hi, Math.max(lo, n));
+}
+function clampQuality(q) { return clamp(q, QUALITY_MIN, QUALITY_MAX); }
+
+function targetBytesFromKB(kb) {
+  kb = Number(kb);
+  if (!isFinite(kb) || kb <= 0) return 0;
+  return Math.round(kb * 1024);
+}
+
+function formatBytes(bytes) {
+  bytes = Number(bytes);
+  if (!isFinite(bytes) || bytes < 0) return "—";
+  if (bytes < 1024) return bytes + " B";
+  var units = ["KB", "MB", "GB"];
+  var value = bytes / 1024;
+  var i = 0;
+  while (value >= 1024 && i < units.length - 1) { value /= 1024; i++; }
+  var text = value >= 100 ? value.toFixed(0) : value >= 10 ? value.toFixed(1) : value.toFixed(2);
+  if (text.indexOf(".") !== -1) text = text.replace(/0+$/, "").replace(/\.$/, "");
+  return text + " " + units[i];
+}
+
+/* One binary-search step: given the size at the midpoint quality, narrow the bounds. */
+function nextBounds(lo, hi, sizeAtMid, targetBytes) {
+  var mid = clampQuality((lo + hi) / 2);
+  if (sizeAtMid <= targetBytes) return { lo: mid, hi: hi, mid: mid };
+  return { lo: lo, hi: mid, mid: mid };
+}
+
+/* Pick the best candidate: highest quality that fits; if none fit, the smallest. */
+function chooseBestCandidate(candidates, targetBytes) {
+  var bestFit = null, smallest = null;
+  for (var i = 0; i < candidates.length; i++) {
+    var c = candidates[i];
+    if (!smallest || c.size < smallest.size) smallest = c;
+    if (c.size <= targetBytes && (!bestFit || c.quality > bestFit.quality)) bestFit = c;
+  }
+  return bestFit || smallest;
+}
+
+/* Next downscale factor when even the smallest encode overshoots.
+   Area roughly tracks bytes, so scale by sqrt(target/size), with a safety margin. */
+function nextScale(currentScale, smallestSize, targetBytes) {
+  if (!(smallestSize > 0) || !(targetBytes > 0)) return currentScale * 0.8;
+  var factor = Math.sqrt(targetBytes / smallestSize) * 0.95;
+  factor = clamp(factor, 0.3, 0.92);
+  return currentScale * factor;
+}
+
+function scaledDimensions(width, height, scale) {
+  return {
+    width: Math.max(1, Math.round(width * scale)),
+    height: Math.max(1, Math.round(height * scale))
+  };
+}
+
+function qualityPercent(q) { return Math.round(clampQuality(q) * 100) + "%"; }
+
+function outputName(originalName, keptOriginal) {
+  var base = String(originalName || "image").replace(/\.[^.]+$/, "") || "image";
+  if (keptOriginal) return String(originalName || base);
+  return base + "-kilofit.jpg";
+}
+/* PURE-LOGIC-END */
+
+/* ---------- Browser app ---------- */
+(function () {
+  var drop = document.getElementById("drop");
+  var fileInput = document.getElementById("file");
+  var targetInput = document.getElementById("target");
+  var bgSelect = document.getElementById("bg");
+  var forceBox = document.getElementById("force");
+  var reprocessBtn = document.getElementById("reprocess");
+  var clearBtn = document.getElementById("clear");
+  var statusEl = document.getElementById("status");
+  var resultsEl = document.getElementById("results");
+  var cardsEl = document.getElementById("cards");
+  var downloadAllBtn = document.getElementById("download-all");
+  var presets = Array.prototype.slice.call(document.querySelectorAll(".preset"));
+
+  var items = [];      /* {id, file, originalUrl, resultBlob, resultUrl, meta} */
+  var nextId = 1;
+  var busy = false;
+
+  function setStatus(msg, isError) {
+    statusEl.textContent = msg;
+    statusEl.className = "status" + (isError ? " err" : "");
+  }
+
+  function syncPresets() {
+    var kb = Number(targetInput.value);
+    presets.forEach(function (b) {
+      b.setAttribute("aria-pressed", Number(b.getAttribute("data-kb")) === kb ? "true" : "false");
+    });
+  }
+  presets.forEach(function (b) {
+    b.addEventListener("click", function () {
+      targetInput.value = b.getAttribute("data-kb");
+      syncPresets();
+      if (items.length) setStatus("Target set to " + formatBytes(targetBytesFromKB(targetInput.value)) +
+        ". Press “Compress to target” to re-run.");
+    });
+  });
+  targetInput.addEventListener("input", syncPresets);
+
+  /* Gumroad placeholder: never navigate, just explain. */
+  var proLink = document.getElementById("pro-link");
+  proLink.addEventListener("click", function (e) {
+    e.preventDefault();
+    document.getElementById("pro-status").textContent =
+      "KiloFit Pro isn’t available yet — this is a placeholder link, so nothing was opened or charged. The free tool above is fully usable.";
+  });
+
+  drop.addEventListener("click", function () { fileInput.click(); });
+  drop.addEventListener("keydown", function (e) {
+    if (e.key === "Enter" || e.key === " ") { e.preventDefault(); fileInput.click(); }
+  });
+  ["dragenter", "dragover"].forEach(function (ev) {
+    drop.addEventListener(ev, function (e) { e.preventDefault(); drop.classList.add("drag"); });
+  });
+  ["dragleave", "drop"].forEach(function (ev) {
+    drop.addEventListener(ev, function (e) { e.preventDefault(); drop.classList.remove("drag"); });
+  });
+  drop.addEventListener("drop", function (e) { addFiles(e.dataTransfer.files); });
+  fileInput.addEventListener("change", function () { addFiles(fileInput.files); fileInput.value = ""; });
+
+  function isSupported(file) {
+    return /image\/(png|jpeg|webp)/.test(file.type) || /\.(png|jpe?g|webp)$/i.test(file.name);
+  }
+
+  function addFiles(fileList) {
+    var added = 0, skipped = [];
+    Array.prototype.forEach.call(fileList || [], function (file) {
+      if (!isSupported(file)) { skipped.push(file.name); return; }
+      items.push({ id: nextId++, file: file, originalUrl: URL.createObjectURL(file),
+                   resultBlob: null, resultUrl: null, meta: null });
+      added++;
+    });
+    if (!added) {
+      setStatus(skipped.length ? "Those files aren’t PNG, JPG or WebP, so nothing was added."
+                               : "No files were added.", true);
+      return;
+    }
+    reprocessBtn.disabled = false;
+    clearBtn.disabled = false;
+    setStatus(added + (added === 1 ? " image" : " images") + " added" +
+      (skipped.length ? " (" + skipped.length + " unsupported file(s) skipped)" : "") + ". Compressing…");
+    processAll();
+  }
+
+  clearBtn.addEventListener("click", function () {
+    items.forEach(function (it) {
+      URL.revokeObjectURL(it.originalUrl);
+      if (it.resultUrl) URL.revokeObjectURL(it.resultUrl);
+    });
+    items = [];
+    cardsEl.textContent = "";
+    resultsEl.classList.remove("show");
+    reprocessBtn.disabled = true;
+    clearBtn.disabled = true;
+    downloadAllBtn.disabled = true;
+    setStatus("Cleared. Choose an image to begin.");
+  });
+
+  reprocessBtn.addEventListener("click", processAll);
+
+  downloadAllBtn.addEventListener("click", function () {
+    var links = cardsEl.querySelectorAll("a[data-download]");
+    links.forEach(function (a, i) {
+      setTimeout(function () { a.click(); }, i * 350);
+    });
+    if (links.length > 1) setStatus("Downloading " + links.length +
+      " files one by one — your browser may ask permission for multiple downloads.");
+  });
+
+  function loadImage(url) {
+    return new Promise(function (resolve, reject) {
+      var img = new Image();
+      img.onload = function () { resolve(img); };
+      img.onerror = function () { reject(new Error("Could not read that image.")); };
+      img.src = url;
+    });
+  }
+
+  function canvasToBlob(canvas, quality) {
+    return new Promise(function (resolve, reject) {
+      canvas.toBlob(function (blob) {
+        if (blob) resolve(blob); else reject(new Error("Encoding failed in this browser."));
+      }, "image/jpeg", clampQuality(quality));
+    });
+  }
+
+  function encodeAt(img, scale, quality, bg) {
+    var dims = scaledDimensions(img.naturalWidth, img.naturalHeight, scale);
+    var canvas = document.createElement("canvas");
+    canvas.width = dims.width;
+    canvas.height = dims.height;
+    var ctx = canvas.getContext("2d");
+    ctx.fillStyle = bg;                 /* flatten transparency for JPEG */
+    ctx.fillRect(0, 0, dims.width, dims.height);
+    ctx.drawImage(img, 0, 0, dims.width, dims.height);
+    return canvasToBlob(canvas, quality).then(function (blob) {
+      return { blob: blob, size: blob.size, quality: clampQuality(quality),
+               width: dims.width, height: dims.height, scale: scale };
+    });
+  }
+
+  /* Binary-search quality at one scale. Returns every candidate tried. */
+  function searchAtScale(img, scale, targetBytes, bg, iterations) {
+    var lo = QUALITY_MIN, hi = QUALITY_MAX, candidates = [];
+    function step(i) {
+      if (i >= iterations) return Promise.resolve(candidates);
+      var mid = clampQuality((lo + hi) / 2);
+      return encodeAt(img, scale, mid, bg).then(function (cand) {
+        candidates.push(cand);
+        var nb = nextBounds(lo, hi, cand.size, targetBytes);
+        lo = nb.lo; hi = nb.hi;
+        return step(i + 1);
+      });
+    }
+    return step(0);
+  }
+
+  function compressOne(item, targetBytes, bg, force) {
+    return loadImage(item.originalUrl).then(function (img) {
+      var meta = { origWidth: img.naturalWidth, origHeight: img.naturalHeight };
+
+      if (!force && item.file.size <= targetBytes) {
+        meta.keptOriginal = true;
+        meta.qualityLabel = "Original kept";
+        meta.width = meta.origWidth; meta.height = meta.origHeight; meta.scale = 1;
+        return { blob: item.file, meta: meta };
+      }
+
+      var scale = 1, rounds = 0;
+      function round() {
+        rounds++;
+        var iterations = rounds === 1 ? 9 : 7;
+        return searchAtScale(img, scale, targetBytes, bg, iterations).then(function (candidates) {
+          var best = chooseBestCandidate(candidates, targetBytes);
+          var smallest = candidates.reduce(function (a, c) { return c.size < a.size ? c : a; }, candidates[0]);
+          var canShrinkMore = Math.min(best.width, best.height) > 24 && rounds < 7;
+          if (best.size > targetBytes && canShrinkMore) {
+            scale = nextScale(scale, smallest.size, targetBytes);
+            return round();
+          }
+          meta.keptOriginal = false;
+          meta.qualityLabel = qualityPercent(best.quality);
+          meta.width = best.width; meta.height = best.height; meta.scale = best.scale;
+          return { blob: best.blob, meta: meta };
+        });
+      }
+      return round();
+    });
+  }
+
+  function processAll() {
+    if (busy || !items.length) return;
+    var targetBytes = targetBytesFromKB(targetInput.value);
+    if (!targetBytes || targetBytes < 5 * 1024) {
+      setStatus("Please enter a target of at least 5 KB.", true);
+      targetInput.focus();
+      return;
+    }
+    busy = true;
+    reprocessBtn.disabled = true;
+    downloadAllBtn.disabled = true;
+    resultsEl.classList.add("show");
+    cardsEl.textContent = "";
+    var bg = bgSelect.value, force = forceBox.checked;
+    var done = 0, fitted = 0;
+
+    var chain = Promise.resolve();
+    items.forEach(function (item) {
+      chain = chain.then(function () {
+        setStatus("Compressing " + item.file.name + " toward " + formatBytes(targetBytes) + "…");
+        return compressOne(item, targetBytes, bg, force).then(function (res) {
+          if (item.resultUrl) URL.revokeObjectURL(item.resultUrl);
+          item.resultBlob = res.blob;
+          item.resultUrl = URL.createObjectURL(res.blob);
+          item.meta = res.meta;
+          item.targetBytes = targetBytes;
+          if (res.blob.size <= targetBytes) fitted++;
+          renderCard(item);
+        }).catch(function (err) {
+          renderErrorCard(item, err && err.message ? err.message : "Something went wrong with this file.");
+        }).then(function () { done++; });
+      });
+    });
+
+    chain.then(function () {
+      busy = false;
+      reprocessBtn.disabled = false;
+      downloadAllBtn.disabled = !cardsEl.querySelector("a[data-download]");
+      setStatus("Done: " + fitted + " of " + done + " file(s) at or under " + formatBytes(targetBytes) +
+        ". Downloads are free and generated on your device.");
+    });
+  }
+
+  function row(table, label, value) {
+    var tr = document.createElement("tr");
+    var th = document.createElement("th"); th.textContent = label;
+    var td = document.createElement("td"); td.textContent = value;
+    tr.appendChild(th); tr.appendChild(td); table.appendChild(tr);
+    return td;
+  }
+
+  function renderCard(item) {
+    var m = item.meta;
+    var card = document.createElement("article");
+    card.className = "item";
+
+    var img = document.createElement("img");
+    img.src = item.resultUrl;
+    img.alt = "Compressed preview of " + item.file.name;
+    card.appendChild(img);
+
+    var body = document.createElement("div"); body.className = "body";
+    var name = document.createElement("p"); name.className = "name"; name.textContent = item.file.name;
+    body.appendChild(name);
+
+    var fits = item.resultBlob.size <= item.targetBytes;
+    var pill = document.createElement("span");
+    pill.className = "pill " + (fits ? "ok" : "miss");
+    pill.textContent = fits ? "Fits target" : "Closest achievable";
+    body.appendChild(pill);
+
+    var table = document.createElement("table");
+    row(table, "Original", formatBytes(item.file.size) + " · " + m.origWidth + "×" + m.origHeight);
+    row(table, "Compressed", formatBytes(item.resultBlob.size) + " · " + m.width + "×" + m.height);
+    row(table, "Target", formatBytes(item.targetBytes));
+    row(table, "JPEG quality", m.qualityLabel);
+    if (m.scale < 1) row(table, "Dimensions", "Scaled to " + Math.round(m.scale * 100) + "% to reach the target");
+    var saved = item.file.size > 0
+      ? Math.max(0, Math.round((1 - item.resultBlob.size / item.file.size) * 100)) : 0;
+    row(table, "Size saved", saved + "%");
+    body.appendChild(table);
+
+    if (!fits) {
+      var note = document.createElement("p"); note.className = "note";
+      note.textContent = "Even at minimum quality and reduced dimensions this image stayed above the target. " +
+        "Try a larger target for a cleaner result.";
+      body.appendChild(note);
+    } else if (m.keptOriginal) {
+      var note2 = document.createElement("p"); note2.className = "note";
+      note2.textContent = "Already under the target, so the untouched original is offered for download — no quality lost.";
+      body.appendChild(note2);
+    }
+
+    var a = document.createElement("a");
+    a.className = "btn btn-primary";
+    a.href = item.resultUrl;
+    a.download = outputName(item.file.name, m.keptOriginal);
+    a.setAttribute("data-download", "true");
+    a.textContent = "Download (" + formatBytes(item.resultBlob.size) + ")";
+    body.appendChild(a);
+
+    card.appendChild(body);
+    cardsEl.appendChild(card);
+  }
+
+  function renderErrorCard(item, message) {
+    var card = document.createElement("article");
+    card.className = "item";
+    var body = document.createElement("div"); body.className = "body";
+    var name = document.createElement("p"); name.className = "name"; name.textContent = item.file.name;
+    var p = document.createElement("p"); p.className = "note"; p.textContent = message;
+    body.appendChild(name); body.appendChild(p);
+    card.appendChild(body);
+    cardsEl.appendChild(card);
+  }
+
+  syncPresets();
+})();
+</script>
+<p><a href="https://fazier.com" target="_blank" rel="noopener"><img src="https://fazier.com/api/v1//public/badges/launch_badges.svg?badge_type=launched&theme=light" alt="Launched on Fazier" /></a></p></body>
+</html>
