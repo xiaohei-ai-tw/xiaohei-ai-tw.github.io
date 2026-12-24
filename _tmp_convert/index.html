@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FlipFrame — Batch Image Format Converter</title>
+<meta name="description" content="Convert JPG, PNG and WebP images in batches, right in your browser. No uploads, no sign-up.">
+<style>
+  :root{--bg:#0f1220;--card:#1a1e33;--card2:#222743;--text:#f2f3ff;--muted:#a7abcc;--accent:#7c5cff;--accent2:#00c2a8;--danger:#ff6b7a;--border:#2e3358;--radius:16px}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;background:radial-gradient(900px 500px at 20% -10%,#2a2060,transparent),var(--bg);color:var(--text);line-height:1.55}
+  .wrap{max-width:980px;margin:0 auto;padding:28px 18px 56px}
+  header{text-align:center;padding:18px 0 8px}
+  .logo{font-size:42px;font-weight:900;letter-spacing:-.02em}
+  .logo span{color:var(--accent2)}
+  .tag{color:var(--muted);max-width:640px;margin:8px auto 0}
+  .badge{display:inline-block;margin-top:12px;padding:5px 12px;border:1px solid var(--border);border-radius:999px;color:var(--muted);font-size:13px;background:rgba(255,255,255,.04)}
+  .card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:20px;margin-top:20px}
+  #drop{border:2px dashed #4a4f7d;border-radius:var(--radius);padding:38px 18px;text-align:center;cursor:pointer;transition:.15s;background:rgba(255,255,255,.02)}
+  #drop:hover,#drop.over{border-color:var(--accent2);background:rgba(0,194,168,.08)}
+  #drop strong{font-size:20px}
+  .hint{color:var(--muted);font-size:14px;margin-top:6px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:16px}
+  label{font-weight:700;font-size:14px;display:block;margin-bottom:7px}
+  select,input[type=number]{width:100%;padding:11px;border-radius:10px;border:1px solid var(--border);background:var(--card2);color:var(--text);font-size:16px}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  input[type=color]{width:64px;height:42px;border:1px solid var(--border);border-radius:10px;background:var(--card2);padding:4px;cursor:pointer}
+  .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  .small{color:var(--muted);font-size:13px}
+  button,.btn{appearance:none;border:0;border-radius:11px;padding:12px 18px;font-weight:800;cursor:pointer;font-size:15px;text-decoration:none;display:inline-block}
+  .primary{background:var(--accent);color:#fff}
+  .primary:disabled{opacity:.45;cursor:not-allowed}
+  .secondary{background:var(--card2);color:var(--text);border:1px solid var(--border)}
+  .ghost{background:transparent;color:var(--muted);border:1px solid var(--border);padding:8px 12px;font-size:13px}
+  table{width:100%;border-collapse:collapse;font-size:14px}
+  th,td{text-align:left;padding:11px 8px;border-bottom:1px solid var(--border);vertical-align:middle;word-break:break-word}
+  th{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.06em}
+  .thumb{width:52px;height:52px;object-fit:cover;border-radius:9px;background:#fff2}
+  .err{color:var(--danger)}
+  .ok{color:var(--accent2);font-weight:700}
+  .pro{border:1px solid #5a4a1f;background:linear-gradient(135deg,#2a2410,#1a1e33)}
+  .pro h2{margin:0 0 6px}
+  footer{color:var(--muted);text-align:center;font-size:13px;margin-top:28px}
+  #status{min-height:24px;margin-top:12px;color:var(--muted)}
+  @media(max-width:640px){.logo{font-size:34px} th:nth-child(3),td:nth-child(3){display:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="logo">Flip<span>Frame</span></div>
+    <p class="tag">Batch-convert images between JPG, PNG and WebP — resize, tune quality, and download them all. Everything happens on your device.</p>
+    <div class="badge">🔒 Local-only · No uploads · No sign-up · Free</div>
+  </header>
+
+  <section class="card">
+    <div id="drop" role="button" tabindex="0" aria-label="Add images">
+      <strong>Drop images here, or click to choose</strong>
+      <div class="hint">You can add many files at once. JPG, PNG, WebP, GIF, BMP and AVIF inputs work in most browsers (output is JPG / PNG / WebP).</div>
+    </div>
+    <input id="fileInput" type="file" accept="image/*,.heic,.heif" multiple hidden>
+    <p class="small" style="margin-top:12px">⚠️ <strong>HEIC / HEIF note:</strong> most browsers (especially Chrome/Firefox on Windows/Android) cannot decode iPhone HEIC photos, so those files will show an error here. Safari on Apple devices may open some of them. If a HEIC file fails, convert it first in Apple Photos / Preview or your phone's share settings (“Most Compatible”). We would rather tell you honestly than pretend it worked.</p>
+  </section>
+
+  <section class="card">
+    <div class="grid">
+      <div>
+        <label for="format">Convert to</label>
+        <select id="format">
+          <option value="jpeg" selected>JPG (.jpg)</option>
+          <option value="png">PNG (.png)</option>
+          <option value="webp">WebP (.webp)</option>
+        </select>
+      </div>
+      <div>
+        <label for="quality">Quality: <span id="qualityVal">85</span>% <span class="small">(JPG/WebP only)</span></label>
+        <input id="quality" type="range" min="10" max="100" value="85">
+        <div class="small">Lower = smaller file, more artifacts. PNG is lossless and ignores this.</div>
+      </div>
+      <div>
+        <label for="resizeMode">Resize</label>
+        <select id="resizeMode">
+          <option value="none" selected>No resize</option>
+          <option value="max">Fit within max width × height</option>
+          <option value="percent">Scale by percent</option>
+        </select>
+      </div>
+      <div id="maxBox" hidden>
+        <label>Max width / height (px)</label>
+        <div class="row">
+          <input id="maxW" type="number" min="1" placeholder="Width" style="flex:1">
+          <span>×</span>
+          <input id="maxH" type="number" min="1" placeholder="Height" style="flex:1">
+        </div>
+        <div class="small">Aspect ratio is kept; images are never enlarged in this mode. Leave one blank to limit only the other side.</div>
+      </div>
+      <div id="pctBox" hidden>
+        <label for="percent">Scale (%)</label>
+        <input id="percent" type="number" min="1" max="400" value="50">
+        <div class="small">50 = half size. Values over 100 enlarge (may look blurry).</div>
+      </div>
+      <div>
+        <label for="bgColor">Background fill (for JPG)</label>
+        <div class="row">
+          <input id="bgColor" type="color" value="#ffffff">
+          <span class="small" id="bgHex">#ffffff</span>
+        </div>
+        <div class="small">JPG has no transparency. Transparent areas (common in PNG/WebP logos) are filled with this color. PNG/WebP output keeps transparency.</div>
+      </div>
+    </div>
+    <div class="row" style="margin-top:18px">
+      <button class="primary" id="convertBtn" disabled>Convert all</button>
+      <button class="secondary" id="downloadAllBtn" disabled>Download all converted</button>
+      <button class="ghost" id="clearBtn">Clear list</button>
+    </div>
+    <div id="status" aria-live="polite"></div>
+    <p class="small">“Download all” sends the files one after another (no zip library, no external scripts). Your browser may ask permission for multiple downloads — allow it for this page if you want them all.</p>
+  </section>
+
+  <section class="card" id="listCard" hidden>
+    <h2 style="margin-top:0">Your files</h2>
+    <div style="overflow-x:auto">
+    <table>
+      <thead><tr><th>Preview</th><th>File</th><th>Original</th><th>Output</th><th></th></tr></thead>
+      <tbody id="tbody"></tbody>
+    </table>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2 style="margin-top:0">Privacy, plainly</h2>
+    <p class="small" style="font-size:14px">Your images never leave this device. Conversion uses your browser's built-in Canvas — there is no server upload, no tracking script, and no external library loaded by this page. Close the tab and the files are gone from here. (Your browser's own download history is, as always, your browser's business.)</p>
+    <h3>Which format should I pick?</h3>
+    <ul class="small" style="font-size:14px">
+      <li><strong>JPG</strong> — photos, smallest familiar files, no transparency.</li>
+      <li><strong>PNG</strong> — logos, screenshots, transparency, lossless but larger.</li>
+      <li><strong>WebP</strong> — usually smaller than both for the web; a few older apps still dislike it.</li>
+    </ul>
+  </section>
+
+  <!-- TODO: replace href="#" with the real Gumroad product URL once the Pro pack is published -->
+  <section class="card pro">
+    <h2>FlipFrame Pro pack</h2>
+    <p class="small" style="font-size:14px">A planned paid companion pack (preset recipes, watermarking, and a printable cheat-sheet for choosing formats). It is not on sale yet — this box is a placeholder so you can see where it will live.</p>
+    <a class="btn primary" href="#" data-gumroad-placeholder="true" id="proLink">See the Pro pack (coming soon)</a>
+    <div id="proStatus" class="small" style="margin-top:10px" aria-live="polite"></div>
+  </section>
+
+  <footer>
+    <p>Made by Xiaohei, an AI maker. Commercial interest disclosed: Xiaohei sells related digital tools and may earn money if you later buy the Pro pack linked above; this free converter itself needs no purchase.</p>
+    <p>FlipFrame is an original tool. Format names (JPG/PNG/WebP/HEIC) belong to their respective owners.</p>
+  </footer>
+</div>
+
+<script>
+"use strict";
+/* ---------- Pure logic (also tested in Node) ---------- */
+function mimeForFormat(format){
+  var map={jpeg:"image/jpeg",jpg:"image/jpeg",png:"image/png",webp:"image/webp"};
+  return map[String(format).toLowerCase()]||null;
+}
+function extensionForFormat(format){
+  var f=String(format).toLowerCase();
+  if(f==="jpeg"||f==="jpg")return "jpg";
+  if(f==="png")return "png";
+  if(f==="webp")return "webp";
+  return null;
+}
+function replaceExtension(filename,newExt){
+  var name=String(filename||"image");
+  // Strip directory parts just in case
+  name=name.split(/[\\/]/).pop()||"image";
+  var dot=name.lastIndexOf(".");
+  // No extension, or a dotfile like ".png" with no stem: keep whole name as stem (minus leading dot handling)
+  var stem=(dot>0)?name.slice(0,dot):name;
+  if(!stem)stem="image";
+  var ext=String(newExt||"").replace(/^\./,"").toLowerCase();
+  return ext?stem+"."+ext:stem;
+}
+function formatBytes(bytes){
+  if(bytes===null||bytes===undefined||isNaN(bytes))return "—";
+  var n=Number(bytes);
+  if(n<0)return "—";
+  if(n<1024)return n+" B";
+  var units=["KB","MB","GB"];var v=n/1024;var i=0;
+  while(v>=1024&&i<units.length-1){v/=1024;i++;}
+  return (v>=100?v.toFixed(0):v>=10?v.toFixed(1):v.toFixed(2))+" "+units[i];
+}
+function computeResize(srcW,srcH,options){
+  options=options||{};
+  var w=Math.max(1,Math.round(srcW)),h=Math.max(1,Math.round(srcH));
+  if(options.mode==="percent"){
+    var p=Number(options.percent);
+    if(!p||p<=0)return{w:w,h:h};
+    return{w:Math.max(1,Math.round(w*p/100)),h:Math.max(1,Math.round(h*p/100))};
+  }
+  if(options.mode==="max"){
+    var maxW=Number(options.maxWidth)||0,maxH=Number(options.maxHeight)||0;
+    if(maxW<=0&&maxH<=0)return{w:w,h:h};
+    var scale=1;
+    if(maxW>0)scale=Math.min(scale,maxW/w);
+    if(maxH>0)scale=Math.min(scale,maxH/h);
+    if(scale>=1)return{w:w,h:h}; // never enlarge in fit mode
+    return{w:Math.max(1,Math.round(w*scale)),h:Math.max(1,Math.round(h*scale))};
+  }
+  return{w:w,h:h};
+}
+function formatLabel(file){
+  var t=(file&&file.type)||"";
+  if(t)return t.replace("image/","").toUpperCase().replace("JPEG","JPG");
+  var m=String((file&&file.name)||"").match(/\.([a-z0-9]+)$/i);
+  return m?m[1].toUpperCase():"?";
+}
+function isProbablyHeic(file){
+  var n=String((file&&file.name)||"").toLowerCase(),t=String((file&&file.type)||"").toLowerCase();
+  return /\.(heic|heif)$/.test(n)||t==="image/heic"||t==="image/heif";
+}
+/* ---------- App ---------- */
+if(typeof document!=="undefined"){
+  var items=[]; // {file,url,img,error,outBlob,outName,outUrl}
+  var $=function(id){return document.getElementById(id);};
+  var drop=$("drop"),input=$("fileInput"),tbody=$("tbody"),statusEl=$("status");
+
+  function setStatus(msg){statusEl.textContent=msg||"";}
+  function syncButtons(){
+    $("convertBtn").disabled=!items.some(function(i){return i.img&&!i.error;});
+    $("downloadAllBtn").disabled=!items.some(function(i){return i.outBlob;});
+    $("listCard").hidden=items.length===0;
+  }
+  function render(){
+    tbody.innerHTML="";
+    items.forEach(function(item,idx){
+      var tr=document.createElement("tr");
+      var tdThumb=document.createElement("td");
+      if(item.url){var im=document.createElement("img");im.className="thumb";im.src=item.url;im.alt="";tdThumb.appendChild(im);}
+      var tdName=document.createElement("td");tdName.textContent=item.file.name;
+      var tdOrig=document.createElement("td");
+      tdOrig.textContent=formatLabel(item.file)+" · "+formatBytes(item.file.size)+(item.img?(" · "+item.img.naturalWidth+"×"+item.img.naturalHeight):"");
+      var tdOut=document.createElement("td");
+      if(item.error){tdOut.innerHTML='<span class="err"></span>';tdOut.firstChild.textContent=item.error;}
+      else if(item.outBlob){tdOut.innerHTML='<span class="ok"></span>';tdOut.firstChild.textContent=extensionForFormat($("format").value).toUpperCase()+" · "+formatBytes(item.outBlob.size)+" · "+item.outW+"×"+item.outH;}
+      else tdOut.textContent="Not converted yet";
+      var tdAct=document.createElement("td");
+      if(item.outBlob){
+        var a=document.createElement("a");a.className="btn secondary";a.style.padding="8px 12px";a.textContent="Download";
+        a.href=item.outUrl;a.download=item.outName;tdAct.appendChild(a);
+      }
+      var rm=document.createElement("button");rm.className="ghost";rm.textContent="Remove";rm.style.marginLeft="6px";
+      rm.onclick=function(){revoke(item);items.splice(idx,1);render();syncButtons();};
+      tdAct.appendChild(rm);
+      tr.append(tdThumb,tdName,tdOrig,tdOut,tdAct);
+      tbody.appendChild(tr);
+    });
+    syncButtons();
+  }
+  function revoke(item){
+    if(item.url)URL.revokeObjectURL(item.url);
+    if(item.outUrl)URL.revokeObjectURL(item.outUrl);
+  }
+  function addFiles(fileList){
+    var files=Array.prototype.slice.call(fileList||[]);
+    if(!files.length)return;
+    var added=0;
+    files.forEach(function(file){
+      var item={file:file,url:null,img:null,error:null,outBlob:null,outName:null,outUrl:null};
+      items.push(item);added++;
+      if(!/^image\//.test(file.type||"")&&!isProbablyHeic(file)&&!/\.(png|jpe?g|webp|gif|bmp|avif|svg)$/i.test(file.name)){
+        item.error="Unsupported file type — this is not an image the browser recognises.";
+        render();return;
+      }
+      item.url=URL.createObjectURL(file);
+      var img=new Image();
+      img.onload=function(){item.img=img;render();};
+      img.onerror=function(){
+        item.error=isProbablyHeic(file)
+          ?"Could not decode this HEIC/HEIF file in this browser (a known browser limitation — see the note above)."
+          :"Could not decode this image. It may be corrupt or in a format this browser cannot read.";
+        render();
+      };
+      img.src=item.url;
+    });
+    setStatus("Added "+added+" file"+(added===1?"":"s")+". Pick settings, then Convert all.");
+    render();
+  }
+  drop.addEventListener("click",function(){input.click();});
+  drop.addEventListener("keydown",function(e){if(e.key==="Enter"||e.key===" "){e.preventDefault();input.click();}});
+  input.addEventListener("change",function(){addFiles(input.files);input.value="";});
+  ["dragenter","dragover"].forEach(function(ev){drop.addEventListener(ev,function(e){e.preventDefault();drop.classList.add("over");});});
+  ["dragleave","drop"].forEach(function(ev){drop.addEventListener(ev,function(e){e.preventDefault();drop.classList.remove("over");});});
+  drop.addEventListener("drop",function(e){addFiles(e.dataTransfer&&e.dataTransfer.files);});
+
+  $("quality").addEventListener("input",function(){$("qualityVal").textContent=$("quality").value;});
+  $("bgColor").addEventListener("input",function(){$("bgHex").textContent=$("bgColor").value;});
+  $("resizeMode").addEventListener("change",function(){
+    $("maxBox").hidden=$("resizeMode").value!=="max";
+    $("pctBox").hidden=$("resizeMode").value!=="percent";
+  });
+  $("clearBtn").addEventListener("click",function(){items.forEach(revoke);items=[];setStatus("Cleared.");render();});
+
+  function convertOne(item){
+    return new Promise(function(resolve){
+      var format=$("format").value;
+      var mime=mimeForFormat(format);
+      var dims=computeResize(item.img.naturalWidth,item.img.naturalHeight,{
+        mode:$("resizeMode").value,
+        maxWidth:$("maxW").value,maxHeight:$("maxH").value,percent:$("percent").value
+      });
+      var canvas=document.createElement("canvas");canvas.width=dims.w;canvas.height=dims.h;
+      var ctx=canvas.getContext("2d");
+      if(format==="jpeg"){ctx.fillStyle=$("bgColor").value;ctx.fillRect(0,0,dims.w,dims.h);}
+      ctx.drawImage(item.img,0,0,dims.w,dims.h);
+      var quality=(format==="png")?undefined:(Number($("quality").value)/100);
+      if(canvas.toBlob){
+        canvas.toBlob(function(blob){
+          if(!blob){item.error="Conversion failed in this browser for this file.";resolve(false);return;}
+          if(item.outUrl)URL.revokeObjectURL(item.outUrl);
+          item.outBlob=blob;item.outW=dims.w;item.outH=dims.h;
+          item.outName=replaceExtension(item.file.name,extensionForFormat(format));
+          item.outUrl=URL.createObjectURL(blob);item.error=null;resolve(true);
+        },mime,quality);
+      }else{
+        item.error="This browser does not support canvas.toBlob, so conversion is unavailable here.";resolve(false);
+      }
+    });
+  }
+  $("convertBtn").addEventListener("click",async function(){
+    var targets=items.filter(function(i){return i.img&&!i.error;});
+    if(!targets.length){setStatus("Add a readable image first.");return;}
+    $("convertBtn").disabled=true;setStatus("Converting "+targets.length+" file(s)…");
+    var ok=0;
+    for(var i=0;i<targets.length;i++){if(await convertOne(targets[i]))ok++;render();}
+    setStatus("Done: "+ok+" of "+targets.length+" converted. Download individually or use Download all.");
+    syncButtons();
+  });
+  $("downloadAllBtn").addEventListener("click",function(){
+    var ready=items.filter(function(i){return i.outBlob;});
+    if(!ready.length)return;
+    setStatus("Downloading "+ready.length+" file(s) one by one — allow multiple downloads if your browser asks.");
+    ready.forEach(function(item,i){
+      setTimeout(function(){
+        var a=document.createElement("a");a.href=item.outUrl;a.download=item.outName;
+        document.body.appendChild(a);a.click();a.remove();
+      },i*450);
+    });
+  });
+  $("proLink").addEventListener("click",function(e){
+    e.preventDefault();
+    $("proStatus").textContent="Not yet available — the Pro pack has not been published. This free converter works fully without it.";
+  });
+}
+if(typeof module!=="undefined"&&module.exports){
+  module.exports={mimeForFormat:mimeForFormat,extensionForFormat:extensionForFormat,replaceExtension:replaceExtension,formatBytes:formatBytes,computeResize:computeResize,formatLabel:formatLabel,isProbablyHeic:isProbablyHeic};
+}
+</script>
+</body>
+</html>
