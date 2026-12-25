@@ -1,0 +1,724 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SquareSignal — QR Code Generator by Xiaohei</title>
+<meta name="description" content="Free, private, in-browser QR code generator for text, links and WiFi. Made by Xiaohei, an AI maker. Nothing you type leaves your device.">
+<style>
+  :root{
+    --ink:#17202b; --muted:#5b6b7c; --paper:#f6f3ec; --card:#fffdf8;
+    --accent:#0e7c66; --accent-dark:#095c4c; --warn:#9a5b00; --bad:#b3261e;
+    --line:#ddd5c4; --radius:16px;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans",sans-serif;
+    background:var(--paper);color:var(--ink);line-height:1.55}
+  header{max-width:1060px;margin:0 auto;padding:2.2rem 1.2rem .6rem}
+  .brand{display:flex;align-items:center;gap:.8rem}
+  .mark{width:44px;height:44px;border-radius:10px;background:var(--ink);position:relative;flex:none}
+  .mark::before,.mark::after{content:"";position:absolute;background:#fff;border-radius:3px}
+  .mark::before{width:14px;height:14px;left:7px;top:7px;box-shadow:16px 0 0 #fff,0 16px 0 #fff}
+  .mark::after{width:7px;height:7px;right:7px;bottom:7px}
+  h1{font-size:1.9rem;margin:0;letter-spacing:-.02em}
+  .tagline{color:var(--muted);margin:.35rem 0 0;max-width:44rem}
+  .disclosure{font-size:.88rem;color:var(--muted);margin-top:.6rem}
+  main{max-width:1060px;margin:0 auto;padding:1rem 1.2rem 2.5rem;
+    display:grid;grid-template-columns:1.15fr .85fr;gap:1.2rem;align-items:start}
+  @media (max-width:820px){main{grid-template-columns:1fr}}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+    padding:1.2rem 1.25rem;box-shadow:0 2px 10px rgba(23,32,43,.05)}
+  .card h2{font-size:1.05rem;margin:0 0 .8rem}
+  .tabs{display:flex;gap:.5rem;margin-bottom:1rem}
+  .tabs button{flex:1;padding:.55rem;border:1px solid var(--line);background:#fff;border-radius:10px;
+    font:inherit;cursor:pointer;color:var(--muted)}
+  .tabs button[aria-selected="true"]{background:var(--ink);color:#fff;border-color:var(--ink);font-weight:600}
+  label{display:block;font-size:.88rem;font-weight:600;margin:.85rem 0 .3rem}
+  label:first-of-type{margin-top:0}
+  textarea,input[type="text"],input[type="password"],select{
+    width:100%;padding:.6rem .7rem;border:1px solid var(--line);border-radius:10px;
+    font:inherit;background:#fff;color:var(--ink)}
+  textarea{min-height:96px;resize:vertical}
+  .row{display:grid;grid-template-columns:1fr 1fr;gap:.9rem}
+  @media (max-width:520px){.row{grid-template-columns:1fr}}
+  .check{display:flex;gap:.5rem;align-items:center;font-weight:400;margin-top:.7rem}
+  .check input{width:auto}
+  input[type="range"]{width:100%}
+  input[type="color"]{width:100%;height:42px;border:1px solid var(--line);border-radius:10px;background:#fff;padding:3px;cursor:pointer}
+  .hint{font-size:.83rem;color:var(--muted);margin-top:.3rem}
+  .meter{height:8px;background:#ece5d5;border-radius:99px;overflow:hidden;margin-top:.45rem}
+  .meter>div{height:100%;width:0;background:var(--accent);transition:width .15s}
+  .meter>div.near{background:#d9930d}.meter>div.over{background:var(--bad)}
+  #status{font-size:.9rem;margin-top:.7rem;min-height:1.4em}
+  #status.warn{color:var(--warn)} #status.error{color:var(--bad);font-weight:600}
+  .preview-wrap{text-align:center}
+  canvas{max-width:100%;height:auto;border:1px solid var(--line);border-radius:12px;background:#fff;image-rendering:pixelated}
+  .meta{font-size:.85rem;color:var(--muted);margin-top:.55rem;word-break:break-all}
+  .actions{display:grid;grid-template-columns:1fr 1fr;gap:.7rem;margin-top:1rem}
+  .btn{display:inline-block;text-align:center;padding:.7rem 1rem;border-radius:11px;border:1px solid var(--accent);
+    background:var(--accent);color:#fff;font:inherit;font-weight:600;cursor:pointer;text-decoration:none}
+  .btn:hover{background:var(--accent-dark)}
+  .btn.secondary{background:#fff;color:var(--accent-dark)}
+  .btn:disabled{opacity:.45;cursor:not-allowed}
+  .privacy{font-size:.88rem;background:#eef6f2;border:1px solid #cfe5da;border-radius:12px;padding:.8rem .95rem;margin-top:1rem}
+  .pro{margin-top:1.2rem;border:1.5px dashed #c9a227;background:#fdf6dd;border-radius:var(--radius);padding:1.1rem 1.25rem}
+  .pro h2{margin:0 0 .4rem;font-size:1.02rem}
+  .pro p{margin:.3rem 0 .8rem;font-size:.92rem;color:#5c4d12}
+  .pro .btn{background:#8a6d00;border-color:#8a6d00}
+  #pro-status{font-size:.88rem;color:#5c4d12;margin-top:.6rem;min-height:1.3em}
+  footer{max-width:1060px;margin:0 auto;padding:0 1.2rem 2.4rem;color:var(--muted);font-size:.86rem}
+  .hidden{display:none}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><div class="mark" aria-hidden="true"></div><h1>SquareSignal QR Maker</h1></div>
+  <p class="tagline">Turn a link, a note, or your WiFi details into a clean QR code — right here in your
+  browser, free, with PNG and SVG downloads.</p>
+  <p class="disclosure"><strong>Made by Xiaohei, an AI maker.</strong> Commercial interest, stated plainly:
+  this free tool may later sit next to a paid “Pro” version. There are no ads and no trackers in this page,
+  and the QR code is generated locally on your device.</p>
+</header>
+
+<main>
+  <section class="card" aria-label="QR content and style">
+    <h2>1 · What should the code say?</h2>
+    <div class="tabs" role="tablist" aria-label="Content type">
+      <button type="button" id="tab-text" role="tab" aria-selected="true">Text / URL</button>
+      <button type="button" id="tab-wifi" role="tab" aria-selected="false">WiFi network</button>
+    </div>
+
+    <div id="panel-text">
+      <label for="text-input">Text or URL</label>
+      <textarea id="text-input" placeholder="https://example.com  —  or any short note" autocomplete="off" spellcheck="false">https://example.com</textarea>
+    </div>
+
+    <div id="panel-wifi" class="hidden">
+      <label for="wifi-ssid">Network name (SSID)</label>
+      <input type="text" id="wifi-ssid" placeholder="MyHomeWiFi" autocomplete="off">
+      <label for="wifi-password">Password</label>
+      <input type="password" id="wifi-password" placeholder="WiFi password" autocomplete="off">
+      <div class="row">
+        <div>
+          <label for="wifi-encryption">Encryption</label>
+          <select id="wifi-encryption">
+            <option value="WPA" selected>WPA / WPA2 / WPA3</option>
+            <option value="WEP">WEP (legacy)</option>
+            <option value="nopass">No password (open)</option>
+          </select>
+        </div>
+        <div>
+          <label class="check" for="wifi-hidden">
+            <input type="checkbox" id="wifi-hidden"> Hidden network
+          </label>
+          <p class="hint">Guests scan the code and join without typing the password.</p>
+        </div>
+      </div>
+    </div>
+
+    <p class="hint" id="count-line">0 characters · 0 bytes</p>
+    <div class="meter" aria-hidden="true"><div id="capacity-bar"></div></div>
+    <p class="hint" id="capacity-line"></p>
+    <p id="status" role="status" aria-live="polite"></p>
+
+    <h2 style="margin-top:1.4rem">2 · Style it</h2>
+    <div class="row">
+      <div>
+        <label for="size-range">Download size: <span id="size-label">512</span> px</label>
+        <input type="range" id="size-range" min="256" max="2048" step="64" value="512">
+        <p class="hint">PNG edges snap to whole modules so scanners stay happy.</p>
+      </div>
+      <div>
+        <label for="ec-select">Error correction</label>
+        <select id="ec-select">
+          <option value="L">L — smallest code (~7% damage)</option>
+          <option value="M" selected>M — balanced (~15% damage)</option>
+          <option value="Q">Q — sturdy (~25% damage)</option>
+          <option value="H">H — toughest (~30% damage)</option>
+        </select>
+        <p class="hint">Higher levels survive scratches and logos, but hold less text.</p>
+      </div>
+      <div>
+        <label for="fg-color">Foreground (squares)</label>
+        <input type="color" id="fg-color" value="#17202b">
+      </div>
+      <div>
+        <label for="bg-color">Background</label>
+        <input type="color" id="bg-color" value="#ffffff">
+      </div>
+    </div>
+    <p class="hint" id="contrast-hint"></p>
+
+    <div class="privacy"><strong>Private by design:</strong> everything on this page runs locally in your
+    browser. Your text and WiFi password are never uploaded, stored, or sent anywhere — close the tab and
+    they are gone. (Anyone who scans a printed WiFi code can read its password, so only share it with
+    people you trust.)</div>
+  </section>
+
+  <section>
+    <div class="card preview-wrap" aria-label="QR preview and download">
+      <h2 style="text-align:left">3 · Preview &amp; download</h2>
+      <canvas id="qr-canvas" width="512" height="512" aria-label="QR code preview"></canvas>
+      <p class="meta" id="preview-meta"></p>
+      <div class="actions">
+        <button type="button" class="btn" id="download-png">Download PNG</button>
+        <button type="button" class="btn secondary" id="download-svg">Download SVG</button>
+      </div>
+      <p class="hint">Both downloads are free. SVG scales cleanly for print; PNG is best for screens and chats.</p>
+    </div>
+
+    <!-- TODO: replace the href="#" below with the real Gumroad Pro product URL once that product exists.
+         Keep data-gumroad-placeholder="true" until then so the click handler shows the not-yet-available note. -->
+    <div class="pro">
+      <h2>SquareSignal Pro (coming later)</h2>
+      <p>Planned extras: logo-in-the-middle codes, batch generation from a list, saved brand styles, and
+      print-ready sheets. The free maker above stays free.</p>
+      <a class="btn" id="pro-link" href="#" data-gumroad-placeholder="true">See Pro on Gumroad</a> <a href="https://zodiac78.gumroad.com/l/mvmtaz" rel="noopener">Support Xiaohei / get the free Lite calculator (pay what you want)</a>
+      <p id="pro-status" role="status" aria-live="polite"></p>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <p>SquareSignal encodes text as UTF-8 in QR byte mode, versions 1–10 (up to 271 bytes at level L).
+  Made by Xiaohei, an AI maker — if a code ever fails to scan, try a larger size, higher error
+  correction, or stronger color contrast.</p>
+</footer>
+
+<script>
+"use strict";
+/* =====================================================================
+   SquareSignal QR encoder — an original, clean-room implementation of
+   the QR Code model 2 format (ISO/IEC 18004), written for this page.
+   Scope: byte mode (UTF-8), versions 1-10, error-correction levels
+   L / M / Q / H. No external code or libraries are used.
+   ===================================================================== */
+
+// Per-version constants from the QR specification tables.
+// ec[level] = [error-correction codewords per block, number of blocks]
+var QR_VERSIONS = {
+  1:  { total: 26,  align: [],           remainder: 0, ec: { L:[7,1],  M:[10,1], Q:[13,1], H:[17,1] } },
+  2:  { total: 44,  align: [6,18],       remainder: 7, ec: { L:[10,1], M:[16,1], Q:[22,1], H:[28,1] } },
+  3:  { total: 70,  align: [6,22],       remainder: 7, ec: { L:[15,1], M:[26,1], Q:[18,2], H:[22,2] } },
+  4:  { total: 100, align: [6,26],       remainder: 7, ec: { L:[20,1], M:[18,2], Q:[26,2], H:[16,4] } },
+  5:  { total: 134, align: [6,30],       remainder: 7, ec: { L:[26,1], M:[24,2], Q:[18,4], H:[22,4] } },
+  6:  { total: 172, align: [6,34],       remainder: 7, ec: { L:[18,2], M:[16,4], Q:[24,4], H:[28,4] } },
+  7:  { total: 196, align: [6,22,38],    remainder: 0, ec: { L:[20,2], M:[18,4], Q:[18,6], H:[26,5] } },
+  8:  { total: 242, align: [6,24,42],    remainder: 0, ec: { L:[24,2], M:[22,4], Q:[22,6], H:[26,6] } },
+  9:  { total: 292, align: [6,26,46],    remainder: 0, ec: { L:[30,2], M:[22,5], Q:[20,8], H:[24,8] } },
+  10: { total: 346, align: [6,28,50],    remainder: 0, ec: { L:[18,4], M:[26,5], Q:[24,8], H:[28,8] } }
+};
+var EC_FORMAT_BITS = { L: 1, M: 0, Q: 3, H: 2 }; // two-bit level indicators in format info
+
+function dataCodewordCount(version, level) {
+  var spec = QR_VERSIONS[version];
+  var ec = spec.ec[level];
+  return spec.total - ec[0] * ec[1];
+}
+function lengthFieldBits(version) { return version <= 9 ? 8 : 16; } // byte mode
+function capacityBytes(version, level) {
+  var bits = dataCodewordCount(version, level) * 8 - 4 - lengthFieldBits(version);
+  return Math.floor(bits / 8);
+}
+function maxCapacityBytes(level) { return capacityBytes(10, level); }
+
+function utf8Bytes(text) {
+  if (typeof TextEncoder !== "undefined") return Array.from(new TextEncoder().encode(text));
+  var encoded = unescape(encodeURIComponent(text)), out = [];
+  for (var i = 0; i < encoded.length; i++) out.push(encoded.charCodeAt(i) & 0xff);
+  return out;
+}
+
+/* ---------- Galois field GF(256), primitive polynomial x^8+x^4+x^3+x^2+1 ---------- */
+var GF_EXP = new Array(512), GF_LOG = new Array(256);
+(function buildField() {
+  var x = 1;
+  for (var i = 0; i < 255; i++) {
+    GF_EXP[i] = x; GF_LOG[x] = i;
+    x <<= 1;
+    if (x & 0x100) x ^= 0x11d;
+  }
+  for (var j = 255; j < 512; j++) GF_EXP[j] = GF_EXP[j - 255];
+})();
+function gfMultiply(a, b) {
+  if (a === 0 || b === 0) return 0;
+  return GF_EXP[GF_LOG[a] + GF_LOG[b]];
+}
+
+/* Reed-Solomon: generator polynomial with roots alpha^0 .. alpha^(degree-1),
+   then polynomial long division of the data (padded with zeros). */
+function reedSolomonRemainder(data, degree) {
+  var generator = [1];
+  for (var i = 0; i < degree; i++) {
+    var next = new Array(generator.length + 1).fill(0);
+    for (var j = 0; j < generator.length; j++) {
+      next[j] ^= gfMultiply(generator[j], 1);          // multiply by x
+      next[j + 1] ^= gfMultiply(generator[j], GF_EXP[i]); // multiply by alpha^i
+    }
+    generator = next;
+  }
+  var work = data.concat(new Array(degree).fill(0));
+  for (var k = 0; k < data.length; k++) {
+    var coef = work[k];
+    if (coef !== 0) {
+      for (var m = 0; m < generator.length; m++) {
+        work[k + m] ^= gfMultiply(generator[m], coef);
+      }
+    }
+  }
+  return work.slice(work.length - degree);
+}
+
+/* ---------- Bitstream -> data codewords -> interleaved final sequence ---------- */
+function buildDataCodewords(bytes, version, level) {
+  var capacityBits = dataCodewordCount(version, level) * 8;
+  var bits = [];
+  function push(value, count) {
+    for (var i = count - 1; i >= 0; i--) bits.push((value >>> i) & 1);
+  }
+  push(0x4, 4);                              // byte mode indicator 0100
+  push(bytes.length, lengthFieldBits(version));
+  bytes.forEach(function (b) { push(b, 8); });
+  var terminator = Math.min(4, capacityBits - bits.length);
+  for (var t = 0; t < terminator; t++) bits.push(0);
+  while (bits.length % 8 !== 0) bits.push(0);
+  var padBytes = [0xec, 0x11], padIndex = 0;
+  while (bits.length < capacityBits) { push(padBytes[padIndex % 2], 8); padIndex++; }
+  var codewords = [];
+  for (var i = 0; i < bits.length; i += 8) {
+    var byte = 0;
+    for (var j = 0; j < 8; j++) byte = (byte << 1) | bits[i + j];
+    codewords.push(byte);
+  }
+  return codewords;
+}
+
+function interleaveWithErrorCorrection(dataCodewords, version, level) {
+  var spec = QR_VERSIONS[version];
+  var ecPerBlock = spec.ec[level][0], blockCount = spec.ec[level][1];
+  var shortTotal = Math.floor(spec.total / blockCount);
+  var longBlocks = spec.total % blockCount;
+  var blocks = [], offset = 0, b, i;
+  for (b = 0; b < blockCount; b++) {
+    var dataLength = shortTotal - ecPerBlock + (b >= blockCount - longBlocks ? 1 : 0);
+    var data = dataCodewords.slice(offset, offset + dataLength);
+    offset += dataLength;
+    blocks.push({ data: data, ec: reedSolomonRemainder(data, ecPerBlock) });
+  }
+  var result = [];
+  var maxData = Math.max.apply(null, blocks.map(function (blk) { return blk.data.length; }));
+  for (i = 0; i < maxData; i++) {
+    blocks.forEach(function (blk) { if (i < blk.data.length) result.push(blk.data[i]); });
+  }
+  for (i = 0; i < ecPerBlock; i++) {
+    blocks.forEach(function (blk) { result.push(blk.ec[i]); });
+  }
+  return result;
+}
+
+/* ---------- Module matrix construction ---------- */
+function formatBitsValue(level, mask) {
+  var data = (EC_FORMAT_BITS[level] << 3) | mask;
+  var rem = data;
+  for (var i = 0; i < 10; i++) rem = (rem << 1) ^ (((rem >>> 9) & 1) * 0x537);
+  return ((data << 10) | rem) ^ 0x5412;
+}
+function versionBitsValue(version) {
+  var rem = version;
+  for (var i = 0; i < 12; i++) rem = (rem << 1) ^ (((rem >>> 11) & 1) * 0x1f25);
+  return (version << 12) | rem;
+}
+
+function buildMatrix(version, level, finalCodewords) {
+  var size = version * 4 + 17;
+  var modules = [], isFunction = [], x, y;
+  for (y = 0; y < size; y++) {
+    modules.push(new Array(size).fill(false));
+    isFunction.push(new Array(size).fill(false));
+  }
+  function setFunction(px, py, dark) {
+    if (px >= 0 && px < size && py >= 0 && py < size) {
+      modules[py][px] = !!dark;
+      isFunction[py][px] = true;
+    }
+  }
+
+  // Timing patterns (finder/alignment patterns drawn afterwards overwrite their span).
+  for (var i = 0; i < size; i++) {
+    setFunction(i, 6, i % 2 === 0);
+    setFunction(6, i, i % 2 === 0);
+  }
+  // Finder patterns with separators.
+  [[3, 3], [size - 4, 3], [3, size - 4]].forEach(function (center) {
+    for (var dy = -4; dy <= 4; dy++) {
+      for (var dx = -4; dx <= 4; dx++) {
+        var dist = Math.max(Math.abs(dx), Math.abs(dy));
+        setFunction(center[0] + dx, center[1] + dy, dist !== 2 && dist !== 4);
+      }
+    }
+  });
+  // Alignment patterns, skipping the three that would overlap a finder.
+  var centers = QR_VERSIONS[version].align;
+  centers.forEach(function (cy) {
+    centers.forEach(function (cx) {
+      var overlapsFinder =
+        (cx === centers[0] && cy === centers[0]) ||
+        (cx === centers[centers.length - 1] && cy === centers[0]) ||
+        (cx === centers[0] && cy === centers[centers.length - 1]);
+      if (overlapsFinder && centers.length > 1) return;
+      for (var dy = -2; dy <= 2; dy++) {
+        for (var dx = -2; dx <= 2; dx++) {
+          setFunction(cx + dx, cy + dy, Math.max(Math.abs(dx), Math.abs(dy)) !== 1);
+        }
+      }
+    });
+  });
+
+  function drawFormat(mask) {
+    var bits = formatBitsValue(level, mask), k;
+    function bit(n) { return ((bits >>> n) & 1) !== 0; }
+    for (k = 0; k <= 5; k++) setFunction(8, k, bit(k));
+    setFunction(8, 7, bit(6));
+    setFunction(8, 8, bit(7));
+    setFunction(7, 8, bit(8));
+    for (k = 9; k < 15; k++) setFunction(14 - k, 8, bit(k));
+    for (k = 0; k < 8; k++) setFunction(size - 1 - k, 8, bit(k));
+    for (k = 8; k < 15; k++) setFunction(8, size - 15 + k, bit(k));
+    setFunction(8, size - 8, true); // dark module
+  }
+  function drawVersion() {
+    if (version < 7) return;
+    var bits = versionBitsValue(version);
+    for (var k = 0; k < 18; k++) {
+      var dark = ((bits >>> k) & 1) !== 0;
+      setFunction(size - 11 + (k % 3), Math.floor(k / 3), dark);
+      setFunction(Math.floor(k / 3), size - 11 + (k % 3), dark);
+    }
+  }
+  drawFormat(0);   // reserve format modules before placing data
+  drawVersion();
+
+  // Place the data bits in the standard two-column zigzag, skipping column 6.
+  var dataBits = [];
+  finalCodewords.forEach(function (cw) {
+    for (var b = 7; b >= 0; b--) dataBits.push((cw >>> b) & 1);
+  });
+  for (var r = 0; r < QR_VERSIONS[version].remainder; r++) dataBits.push(0);
+  var index = 0;
+  for (var right = size - 1; right >= 1; right -= 2) {
+    if (right === 6) right = 5;
+    var upward = ((right + 1) & 2) === 0;
+    for (var vert = 0; vert < size; vert++) {
+      for (var j = 0; j < 2; j++) {
+        x = right - j;
+        y = upward ? size - 1 - vert : vert;
+        if (!isFunction[y][x]) {
+          modules[y][x] = index < dataBits.length && dataBits[index] === 1;
+          index++;
+        }
+      }
+    }
+  }
+
+  // Try every mask on the data modules only; keep the lowest-penalty result.
+  function maskApplies(mask, row, col) {
+    switch (mask) {
+      case 0: return (row + col) % 2 === 0;
+      case 1: return row % 2 === 0;
+      case 2: return col % 3 === 0;
+      case 3: return (row + col) % 3 === 0;
+      case 4: return (Math.floor(row / 2) + Math.floor(col / 3)) % 2 === 0;
+      case 5: return (row * col) % 2 + (row * col) % 3 === 0;
+      case 6: return ((row * col) % 2 + (row * col) % 3) % 2 === 0;
+      case 7: return ((row + col) % 2 + (row * col) % 3) % 2 === 0;
+    }
+    return false;
+  }
+
+  var best = null;
+  for (var mask = 0; mask < 8; mask++) {
+    var trial = modules.map(function (row) { return row.slice(); });
+    for (y = 0; y < size; y++) {
+      for (x = 0; x < size; x++) {
+        if (!isFunction[y][x] && maskApplies(mask, y, x)) trial[y][x] = !trial[y][x];
+      }
+    }
+    // Write this mask's format information into the trial copy.
+    var saved = modules;
+    modules = trial;
+    drawFormat(mask);
+    modules = saved;
+    var score = penaltyScore(trial);
+    if (best === null || score < best.score) best = { modules: trial, mask: mask, score: score };
+  }
+  return best;
+}
+
+/* The four standard mask-evaluation penalty rules (simplified rule 2 to
+   2x2 blocks, which is sufficient for choosing a good mask). */
+function penaltyScore(m) {
+  var size = m.length, score = 0, x, y, i;
+  function runPenalty(line) {
+    var total = 0, runColor = line[0], runLength = 1;
+    for (var k = 1; k <= line.length; k++) {
+      if (k < line.length && line[k] === runColor) { runLength++; }
+      else {
+        if (runLength >= 5) total += 3 + (runLength - 5);
+        if (k < line.length) { runColor = line[k]; runLength = 1; }
+      }
+    }
+    return total;
+  }
+  for (y = 0; y < size; y++) {
+    score += runPenalty(m[y]);
+    var column = [];
+    for (x = 0; x < size; x++) column.push(m[x][y]);
+    score += runPenalty(column);
+  }
+  for (y = 0; y < size - 1; y++) {
+    for (x = 0; x < size - 1; x++) {
+      if (m[y][x] === m[y][x + 1] && m[y][x] === m[y + 1][x] && m[y][x] === m[y + 1][x + 1]) score += 3;
+    }
+  }
+  var pattern = [true, false, true, true, true, false, true];
+  function patternPenalty(line) {
+    var total = 0;
+    for (var k = 0; k + 7 <= line.length; k++) {
+      var match = true;
+      for (var j = 0; j < 7; j++) if (line[k + j] !== pattern[j]) { match = false; break; }
+      if (!match) continue;
+      var before = k >= 4 && !line[k - 1] && !line[k - 2] && !line[k - 3] && !line[k - 4];
+      var after = k + 11 <= line.length && !line[k + 7] && !line[k + 8] && !line[k + 9] && !line[k + 10];
+      if (before || after) total += 40;
+    }
+    return total;
+  }
+  for (i = 0; i < size; i++) {
+    score += patternPenalty(m[i]);
+    var col = [];
+    for (var q = 0; q < size; q++) col.push(m[q][i]);
+    score += patternPenalty(col);
+  }
+  var dark = 0;
+  m.forEach(function (row) { row.forEach(function (cell) { if (cell) dark++; }); });
+  var total = size * size;
+  var deviationSteps = Math.ceil(Math.abs(dark * 20 - total * 10) / total) - 1;
+  if (deviationSteps > 0) score += deviationSteps * 10;
+  return score;
+}
+
+/* ---------- Public encoder API ---------- */
+function encodeQR(text, level) {
+  level = level || "M";
+  if (!QR_VERSIONS[1].ec[level]) throw new Error("Unknown error-correction level: " + level);
+  var bytes = utf8Bytes(String(text));
+  if (bytes.length === 0) throw new Error("Nothing to encode yet — type some text first.");
+  var version = 0;
+  for (var v = 1; v <= 10; v++) {
+    if (bytes.length <= capacityBytes(v, level)) { version = v; break; }
+  }
+  if (version === 0) {
+    throw new RangeError(
+      "Too much data: " + bytes.length + " bytes, but the largest code here (version 10, level " +
+      level + ") holds " + maxCapacityBytes(level) + " bytes. Shorten the text or pick a lower " +
+      "error-correction level.");
+  }
+  var dataCodewords = buildDataCodewords(bytes, version, level);
+  var finalCodewords = interleaveWithErrorCorrection(dataCodewords, version, level);
+  var built = buildMatrix(version, level, finalCodewords);
+  return {
+    text: String(text),
+    level: level,
+    version: version,
+    size: version * 4 + 17,
+    mask: built.mask,
+    modules: built.modules,       // modules[row][col], true = dark
+    byteLength: bytes.length,
+    capacity: capacityBytes(version, level),
+    maxCapacity: maxCapacityBytes(level),
+    dataCodewords: dataCodewords,
+    finalCodewords: finalCodewords
+  };
+}
+
+function escapeWifiField(value) {
+  return String(value).replace(/([\\;,:"])/g, "\\$1");
+}
+function buildWifiPayload(ssid, password, encryption, hidden) {
+  var payload = "WIFI:T:" + encryption + ";S:" + escapeWifiField(ssid) + ";";
+  if (encryption !== "nopass") payload += "P:" + escapeWifiField(password) + ";";
+  if (hidden) payload += "H:true;";
+  return payload + ";";
+}
+
+/* ---------- Browser UI (skipped when this script is loaded under Node) ---------- */
+if (typeof document !== "undefined") {
+  (function initUI() {
+    var $ = function (id) { return document.getElementById(id); };
+    var mode = "text";
+    var current = null; // last successful encodeQR result
+
+    function currentPayload() {
+      if (mode === "wifi") {
+        return buildWifiPayload(
+          $("wifi-ssid").value, $("wifi-password").value,
+          $("wifi-encryption").value, $("wifi-hidden").checked);
+      }
+      return $("text-input").value;
+    }
+
+    function luminance(hex) {
+      var n = parseInt(hex.slice(1), 16);
+      var r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255;
+      return (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
+    }
+
+    function drawPreview(result) {
+      var canvas = $("qr-canvas"), ctx = canvas.getContext("2d");
+      var quiet = 4, span = result.size + quiet * 2;
+      var target = parseInt($("size-range").value, 10);
+      var modulePx = Math.max(1, Math.floor(target / span));
+      canvas.width = canvas.height = modulePx * span;
+      ctx.fillStyle = $("bg-color").value;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = $("fg-color").value;
+      for (var y = 0; y < result.size; y++) {
+        for (var x = 0; x < result.size; x++) {
+          if (result.modules[y][x]) {
+            ctx.fillRect((x + quiet) * modulePx, (y + quiet) * modulePx, modulePx, modulePx);
+          }
+        }
+      }
+      return canvas.width;
+    }
+
+    function refresh() {
+      var payload = currentPayload();
+      var level = $("ec-select").value;
+      var bytes = utf8Bytes(payload).length;
+      var chars = Array.from(payload).length;
+      var max = maxCapacityBytes(level);
+      $("count-line").textContent = chars + " characters · " + bytes + " bytes (UTF-8)";
+      var bar = $("capacity-bar");
+      bar.style.width = Math.min(100, (bytes / max) * 100) + "%";
+      bar.className = bytes > max ? "over" : (bytes > max * 0.9 ? "near" : "");
+      $("capacity-line").textContent =
+        "Capacity at level " + level + ": up to " + max + " bytes (version 10). " +
+        (bytes > max * 0.9 && bytes <= max ? "Nearly full — longer codes get denser and harder to scan." : "");
+
+      var status = $("status");
+      status.className = ""; status.textContent = "";
+      $("size-label").textContent = $("size-range").value;
+
+      var fgLum = luminance($("fg-color").value), bgLum = luminance($("bg-color").value);
+      $("contrast-hint").textContent =
+        fgLum >= bgLum
+          ? "Heads up: your squares are lighter than the background — most scanners expect dark-on-light."
+          : (bgLum - fgLum < 0.35
+              ? "Heads up: low contrast between squares and background can make scanning unreliable."
+              : "");
+
+      var wifiEmpty = mode === "wifi" && $("wifi-ssid").value.trim() === "";
+      try {
+        if (wifiEmpty) throw new Error("Enter your network name (SSID) to build the WiFi code.");
+        current = encodeQR(payload, level);
+      } catch (err) {
+        current = null;
+        status.className = err instanceof RangeError ? "error" : "warn";
+        status.textContent = err.message;
+        var canvas = $("qr-canvas"), ctx = canvas.getContext("2d");
+        ctx.fillStyle = $("bg-color").value;
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        $("preview-meta").textContent = "No code yet.";
+        $("download-png").disabled = true;
+        $("download-svg").disabled = true;
+        return;
+      }
+      var px = drawPreview(current);
+      $("preview-meta").textContent =
+        "Version " + current.version + " · " + current.size + "×" + current.size +
+        " modules · level " + current.level + " · PNG will be " + px + "×" + px + " px";
+      $("download-png").disabled = false;
+      $("download-svg").disabled = false;
+    }
+
+    function downloadBlob(blob, filename) {
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement("a");
+      a.href = url; a.download = filename;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+    }
+
+    $("download-png").addEventListener("click", function () {
+      if (!current) return;
+      drawPreview(current);
+      $("qr-canvas").toBlob(function (blob) {
+        if (blob) downloadBlob(blob, "squaresignal-qr.png");
+      }, "image/png");
+    });
+
+    $("download-svg").addEventListener("click", function () {
+      if (!current) return;
+      var quiet = 4, span = current.size + quiet * 2;
+      var path = "";
+      for (var y = 0; y < current.size; y++) {
+        for (var x = 0; x < current.size; x++) {
+          if (current.modules[y][x]) path += "M" + (x + quiet) + " " + (y + quiet) + "h1v1h-1z";
+        }
+      }
+      var px = parseInt($("size-range").value, 10);
+      var svg =
+        '<svg xmlns="http://www.w3.org/2000/svg" width="' + px + '" height="' + px +
+        '" viewBox="0 0 ' + span + " " + span + '">' +
+        '<rect width="' + span + '" height="' + span + '" fill="' + $("bg-color").value + '"/>' +
+        '<path d="' + path + '" fill="' + $("fg-color").value + '"/></svg>';
+      downloadBlob(new Blob([svg], { type: "image/svg+xml" }), "squaresignal-qr.svg");
+    });
+
+    function setMode(next) {
+      mode = next;
+      $("tab-text").setAttribute("aria-selected", String(next === "text"));
+      $("tab-wifi").setAttribute("aria-selected", String(next === "wifi"));
+      $("panel-text").classList.toggle("hidden", next !== "text");
+      $("panel-wifi").classList.toggle("hidden", next !== "wifi");
+      refresh();
+    }
+    $("tab-text").addEventListener("click", function () { setMode("text"); });
+    $("tab-wifi").addEventListener("click", function () { setMode("wifi"); });
+
+    ["text-input", "wifi-ssid", "wifi-password", "wifi-encryption", "wifi-hidden",
+     "size-range", "ec-select", "fg-color", "bg-color"].forEach(function (id) {
+      $(id).addEventListener("input", refresh);
+      $(id).addEventListener("change", refresh);
+    });
+
+    $("pro-link").addEventListener("click", function (event) {
+      event.preventDefault();
+      $("pro-status").textContent =
+        "Pro isn't available yet — the Gumroad page doesn't exist. Everything above is free in the meantime.";
+    });
+
+    refresh();
+  })();
+}
+
+if (typeof module !== "undefined" && module.exports) {
+  module.exports = {
+    encodeQR: encodeQR,
+    buildWifiPayload: buildWifiPayload,
+    capacityBytes: capacityBytes,
+    maxCapacityBytes: maxCapacityBytes,
+    utf8Bytes: utf8Bytes,
+    _internals: {
+      formatBitsValue: formatBitsValue,
+      versionBitsValue: versionBitsValue,
+      reedSolomonRemainder: reedSolomonRemainder,
+      gfMultiply: gfMultiply,
+      QR_VERSIONS: QR_VERSIONS
+    }
+  };
+}
+</script>
+</body>
+</html>
