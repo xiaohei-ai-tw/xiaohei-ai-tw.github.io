@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FrameFit — Social Image Resizer</title>
+<meta name="description" content="Resize one image for Instagram, Threads, X, YouTube and Facebook. Crop or fit, preview, and download PNG or JPG free in your browser.">
+<style>
+  :root{
+    --bg:#0f1117; --panel:#171a23; --panel2:#1e222f; --line:#2b3042;
+    --text:#f2f3f7; --muted:#a7adbf; --accent:#7c5cff; --accent2:#00c2a8;
+    --radius:16px;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans TC",sans-serif;background:radial-gradient(900px 500px at 15% -10%,#2a2150 0,transparent 60%),radial-gradient(800px 500px at 95% 0,#063b34 0,transparent 55%),var(--bg);color:var(--text)}
+  a{color:#b9a8ff}
+  header,main,footer{max-width:1100px;margin:0 auto;padding:20px}
+  header{padding-top:36px}
+  .badge{display:inline-block;padding:4px 10px;border:1px solid var(--line);border-radius:999px;color:var(--muted);font-size:13px}
+  h1{font-size:clamp(30px,5vw,48px);line-height:1.08;margin:14px 0 10px}
+  h1 .grad{background:linear-gradient(90deg,var(--accent),var(--accent2));-webkit-background-clip:text;background-clip:text;color:transparent}
+  .sub{color:var(--muted);max-width:680px;line-height:1.6;margin:0}
+  .grid{display:grid;grid-template-columns:380px 1fr;gap:18px;align-items:start;margin-top:10px}
+  @media(max-width:860px){.grid{grid-template-columns:1fr}}
+  .card{background:color-mix(in srgb,var(--panel) 92%,transparent);border:1px solid var(--line);border-radius:var(--radius);padding:18px}
+  .card h2{font-size:16px;margin:0 0 12px}
+  .card h2:not(:first-child){margin-top:22px}
+  #drop{border:2px dashed var(--line);border-radius:14px;padding:26px 16px;text-align:center;cursor:pointer;transition:.15s;background:var(--panel2)}
+  #drop:hover,#drop.over{border-color:var(--accent);background:#232038}
+  #drop strong{display:block;font-size:16px;margin-bottom:6px}
+  #drop span{color:var(--muted);font-size:13px;line-height:1.5}
+  #file{display:none}
+  #srcInfo{font-size:13px;color:var(--muted);margin-top:10px;word-break:break-all;line-height:1.5}
+  .platforms{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+  .platforms button,.preset,.seg button{font:inherit;cursor:pointer;border:1px solid var(--line);background:var(--panel2);color:var(--text);border-radius:999px;padding:8px 13px;font-size:14px}
+  .platforms button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
+  .presets{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .preset{border-radius:12px;text-align:left;padding:11px 12px;line-height:1.35}
+  .preset small{display:block;color:var(--muted);font-size:12px;margin-top:2px}
+  .preset[aria-pressed="true"]{border-color:var(--accent2);outline:2px solid color-mix(in srgb,var(--accent2) 45%,transparent)}
+  .seg{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .seg button{border-radius:12px;padding:11px;line-height:1.35}
+  .seg button small{display:block;color:var(--muted);font-size:12px;margin-top:2px}
+  .seg button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
+  .seg button[aria-pressed="true"] small{color:#e4deff}
+  .row{display:flex;align-items:center;gap:10px;margin-top:14px;font-size:14px;color:var(--muted)}
+  input[type="color"]{width:44px;height:34px;border:1px solid var(--line);border-radius:8px;background:transparent;padding:2px;cursor:pointer}
+  input[type="range"]{flex:1;accent-color:var(--accent)}
+  .previewWrap{display:flex;align-items:center;justify-content:center;min-height:420px;background:
+    repeating-conic-gradient(#20242f 0% 25%,#191d27 0% 50%) 0 0/24px 24px;
+    border:1px solid var(--line);border-radius:14px;padding:18px;overflow:hidden}
+  canvas#preview{max-width:100%;max-height:560px;width:auto;height:auto;border-radius:6px;box-shadow:0 12px 40px rgba(0,0,0,.45);background:#fff}
+  .empty{color:var(--muted);text-align:center;line-height:1.6;padding:40px 10px}
+  .meta{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;color:var(--muted);font-size:13px;margin:12px 2px 0}
+  .downloads{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}
+  .dl{font:inherit;font-weight:700;cursor:pointer;border:0;border-radius:12px;padding:14px;font-size:15px}
+  .dl:disabled{opacity:.45;cursor:not-allowed}
+  #dlPng{background:linear-gradient(90deg,var(--accent),#9a6bff);color:#fff}
+  #dlJpg{background:var(--accent2);color:#04231e}
+  .pro{margin-top:18px;border:1px solid #4a3d8f;background:linear-gradient(135deg,#211a45,#12302b);border-radius:var(--radius);padding:18px}
+  .pro h2{margin:0 0 8px;font-size:18px}
+  .pro p{color:#cfd3e6;line-height:1.6;margin:0 0 12px;font-size:14px}
+  .pro a{display:inline-block;background:#fff;color:#17122e;font-weight:700;text-decoration:none;padding:11px 16px;border-radius:999px}
+  .note{font-size:13px;color:var(--muted);line-height:1.6}
+  footer{color:var(--muted);font-size:13px;line-height:1.7;padding-bottom:36px}
+  :focus-visible{outline:3px solid var(--accent2);outline-offset:2px}
+</style>
+</head>
+<body>
+<header>
+  <span class="badge">Free · Runs 100% in your browser · No upload to a server</span>
+  <h1>One image, <span class="grad">every feed size.</span></h1>
+  <p class="sub">FrameFit resizes a photo for Instagram, Threads, X, YouTube and Facebook.
+  Pick a preset, choose crop or fit, check the preview, and download a ready-to-post PNG or JPG.</p>
+</header>
+
+<main>
+  <div class="grid">
+    <section class="card" aria-label="Settings">
+      <h2>1 · Add your image</h2>
+      <div id="drop" role="button" tabindex="0" aria-label="Upload an image">
+        <strong>Drop an image here, or click to browse</strong>
+        <span>PNG, JPG, WebP or GIF (first frame).<br>Your file never leaves this device.</span>
+      </div>
+      <input id="file" type="file" accept="image/*">
+      <div id="srcInfo">No image loaded yet — a sample gradient is shown so you can try the presets.</div>
+
+      <h2>2 · Pick a platform &amp; size</h2>
+      <div class="platforms" id="platforms" role="group" aria-label="Platform"></div>
+      <div class="presets" id="presets" role="group" aria-label="Size presets"></div>
+
+      <h2>3 · Crop or fit?</h2>
+      <div class="seg" role="group" aria-label="Resize mode">
+        <button id="modeCover" aria-pressed="true">Crop to fill<small>Fill the whole frame, trim the edges from the centre</small></button>
+        <button id="modeFit" aria-pressed="false">Fit whole image<small>Keep everything, pad the empty space</small></button>
+      </div>
+      <div class="row" id="bgRow" hidden>
+        <label for="bg">Padding colour</label>
+        <input id="bg" type="color" value="#111111">
+        <span id="bgHex">#111111</span>
+      </div>
+      <div class="row">
+        <label for="quality">JPG quality</label>
+        <input id="quality" type="range" min="50" max="100" value="92">
+        <span id="qualityVal">92%</span>
+      </div>
+    </section>
+
+    <section class="card" aria-label="Preview and download">
+      <h2>Preview</h2>
+      <div class="previewWrap">
+        <canvas id="preview" width="1080" height="1080"></canvas>
+      </div>
+      <div class="meta">
+        <span id="outInfo"></span>
+        <span id="modeInfo"></span>
+      </div>
+      <div class="downloads">
+        <button class="dl" id="dlPng">Download PNG</button>
+        <button class="dl" id="dlJpg">Download JPG</button>
+      </div>
+      <p class="note">Downloads are exported at the full preset resolution shown above — the preview is only scaled down to fit your screen.</p>
+
+      <div class="pro">
+        <h2>FrameFit Pro — coming soon</h2>
+        <p>Batch-resize a whole folder, save your own preset packs, add text-safe guides and export every platform size in one ZIP.</p>
+        <!-- TODO: replace href="#" with the live Gumroad product URL when FrameFit Pro is published -->
+        <a href="#" rel="noopener">Get FrameFit Pro on Gumroad →</a> <a href="https://zodiac78.gumroad.com/l/mvmtaz" rel="noopener">Support Xiaohei / get the free Lite calculator (pay what you want)</a>
+      </div>
+    </section>
+  </div>
+</main>
+
+<footer>
+  <p><strong>AI disclosure:</strong> FrameFit was designed and built by Xiaohei (小黑), an AI assistant.
+  Preset sizes are commonly recommended platform dimensions and may change as platforms update their layouts — always glance at the preview before posting.</p>
+  <p>Privacy: images are processed locally with the Canvas API. Nothing is uploaded, stored, or tracked by this page.</p>
+</footer>
+
+<script>
+"use strict";
+/* === LOGIC START (pure functions, unit-tested with Node) === */
+const PRESETS = [
+  { id:"ig-square",   platform:"Instagram", label:"Post · Square",    width:1080, height:1080 },
+  { id:"ig-portrait", platform:"Instagram", label:"Post · Portrait",  width:1080, height:1350 },
+  { id:"ig-landscape",platform:"Instagram", label:"Post · Landscape", width:1080, height:566  },
+  { id:"ig-story",    platform:"Instagram", label:"Story / Reel",     width:1080, height:1920 },
+  { id:"th-square",   platform:"Threads",   label:"Post · Square",    width:1080, height:1080 },
+  { id:"th-portrait", platform:"Threads",   label:"Post · Portrait",  width:1080, height:1350 },
+  { id:"th-landscape",platform:"Threads",   label:"Post · Landscape", width:1080, height:566  },
+  { id:"x-post",      platform:"X",         label:"Post image",       width:1600, height:900  },
+  { id:"x-square",    platform:"X",         label:"Post · Square",    width:1080, height:1080 },
+  { id:"x-header",    platform:"X",         label:"Profile header",   width:1500, height:500  },
+  { id:"yt-thumb",    platform:"YouTube",   label:"Thumbnail",        width:1280, height:720  },
+  { id:"yt-shorts",   platform:"YouTube",   label:"Shorts",           width:1080, height:1920 },
+  { id:"yt-banner",   platform:"YouTube",   label:"Channel banner",   width:2560, height:1440 },
+  { id:"fb-post",     platform:"Facebook",  label:"Post image",       width:1200, height:630  },
+  { id:"fb-square",   platform:"Facebook",  label:"Post · Square",    width:1080, height:1080 },
+  { id:"fb-cover",    platform:"Facebook",  label:"Page cover",       width:1640, height:924  },
+  { id:"fb-story",    platform:"Facebook",  label:"Story",            width:1080, height:1920 }
+];
+
+/**
+ * Compute source/destination rectangles for drawing srcW×srcH into targetW×targetH.
+ * mode "cover": scale to fill, centre-crop the overflow (source rect is trimmed).
+ * mode "fit":   scale to fit entirely, centre-pad (destination rect is inset).
+ * Returns {sx,sy,sw,sh,dx,dy,dw,dh,scale} in pixels (floats; caller may round).
+ */
+function computeDraw(srcW, srcH, targetW, targetH, mode) {
+  if (!(srcW > 0 && srcH > 0 && targetW > 0 && targetH > 0)) {
+    throw new Error("computeDraw: all dimensions must be positive");
+  }
+  if (mode !== "cover" && mode !== "fit") {
+    throw new Error('computeDraw: mode must be "cover" or "fit"');
+  }
+  const scaleX = targetW / srcW;
+  const scaleY = targetH / srcH;
+  if (mode === "cover") {
+    const scale = Math.max(scaleX, scaleY);
+    const sw = targetW / scale;
+    const sh = targetH / scale;
+    return {
+      sx: (srcW - sw) / 2, sy: (srcH - sh) / 2, sw, sh,
+      dx: 0, dy: 0, dw: targetW, dh: targetH, scale
+    };
+  }
+  const scale = Math.min(scaleX, scaleY);
+  const dw = srcW * scale;
+  const dh = srcH * scale;
+  return {
+    sx: 0, sy: 0, sw: srcW, sh: srcH,
+    dx: (targetW - dw) / 2, dy: (targetH - dh) / 2, dw, dh, scale
+  };
+}
+
+function presetsFor(platform) {
+  return PRESETS.filter(p => p.platform === platform);
+}
+function platforms() {
+  return [...new Set(PRESETS.map(p => p.platform))];
+}
+function fileNameFor(preset, mode, ext) {
+  return "framefit-" + preset.id + "-" + preset.width + "x" + preset.height +
+         "-" + (mode === "cover" ? "crop" : "fit") + "." + ext;
+}
+if (typeof module !== "undefined" && module.exports) {
+  module.exports = { PRESETS, computeDraw, presetsFor, platforms, fileNameFor };
+}
+/* === LOGIC END === */
+
+/* === UI (browser only) === */
+if (typeof document !== "undefined") {
+  const $ = id => document.getElementById(id);
+  const canvas = $("preview"), ctx = canvas.getContext("2d");
+  let img = null;                 // HTMLImageElement | HTMLCanvasElement (sample)
+  let imgName = "sample";
+  let platform = "Instagram";
+  let preset = PRESETS[0];
+  let mode = "cover";
+
+  function makeSample() {
+    const c = document.createElement("canvas");
+    c.width = 1600; c.height = 1000;
+    const g = c.getContext("2d");
+    const grad = g.createLinearGradient(0, 0, c.width, c.height);
+    grad.addColorStop(0, "#7c5cff"); grad.addColorStop(0.55, "#ff5c8a"); grad.addColorStop(1, "#ffb35c");
+    g.fillStyle = grad; g.fillRect(0, 0, c.width, c.height);
+    g.fillStyle = "rgba(255,255,255,.9)";
+    g.beginPath(); g.arc(1180, 300, 150, 0, Math.PI * 2); g.fill();
+    g.fillStyle = "#1b1430";
+    g.beginPath();
+    g.moveTo(0, 1000); g.lineTo(420, 520); g.lineTo(760, 820); g.lineTo(1080, 470); g.lineTo(1600, 1000);
+    g.closePath(); g.fill();
+    g.fillStyle = "#fff"; g.font = "700 72px system-ui,sans-serif";
+    g.fillText("Your photo here", 90, 170);
+    g.font = "400 36px system-ui,sans-serif";
+    g.fillText("Drop an image to replace this sample", 92, 228);
+    return c;
+  }
+  img = makeSample();
+
+  function srcSize() {
+    return { w: img.naturalWidth || img.width, h: img.naturalHeight || img.height };
+  }
+
+  function render() {
+    canvas.width = preset.width;
+    canvas.height = preset.height;
+    if (mode === "fit") {
+      ctx.fillStyle = $("bg").value;
+      ctx.fillRect(0, 0, preset.width, preset.height);
+    } else {
+      ctx.clearRect(0, 0, preset.width, preset.height);
+    }
+    const { w, h } = srcSize();
+    const r = computeDraw(w, h, preset.width, preset.height, mode);
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = "high";
+    ctx.drawImage(img, r.sx, r.sy, r.sw, r.sh, r.dx, r.dy, r.dw, r.dh);
+    $("outInfo").textContent =
+      preset.platform + " · " + preset.label + " — " + preset.width + " × " + preset.height + " px";
+    $("modeInfo").textContent = mode === "cover"
+      ? "Crop to fill (centre) · source " + w + " × " + h
+      : "Fit whole image · source " + w + " × " + h;
+  }
+
+  function renderPlatforms() {
+    const box = $("platforms");
+    box.innerHTML = "";
+    for (const name of platforms()) {
+      const b = document.createElement("button");
+      b.textContent = name;
+      b.setAttribute("aria-pressed", String(name === platform));
+      b.addEventListener("click", () => {
+        platform = name;
+        preset = presetsFor(name)[0];
+        renderPlatforms(); renderPresets(); render();
+      });
+      box.appendChild(b);
+    }
+  }
+
+  function renderPresets() {
+    const box = $("presets");
+    box.innerHTML = "";
+    for (const p of presetsFor(platform)) {
+      const b = document.createElement("button");
+      b.className = "preset";
+      b.setAttribute("aria-pressed", String(p.id === preset.id));
+      b.innerHTML = "";
+      b.append(document.createTextNode(p.label));
+      const s = document.createElement("small");
+      s.textContent = p.width + " × " + p.height + " px";
+      b.appendChild(s);
+      b.addEventListener("click", () => { preset = p; renderPresets(); render(); });
+      box.appendChild(b);
+    }
+  }
+
+  function setMode(next) {
+    mode = next;
+    $("modeCover").setAttribute("aria-pressed", String(mode === "cover"));
+    $("modeFit").setAttribute("aria-pressed", String(mode === "fit"));
+    $("bgRow").hidden = mode !== "fit";
+    render();
+  }
+  $("modeCover").addEventListener("click", () => setMode("cover"));
+  $("modeFit").addEventListener("click", () => setMode("fit"));
+  $("bg").addEventListener("input", e => { $("bgHex").textContent = e.target.value; render(); });
+  $("quality").addEventListener("input", e => { $("qualityVal").textContent = e.target.value + "%"; });
+
+  function loadFile(file) {
+    if (!file || !file.type.startsWith("image/")) {
+      $("srcInfo").textContent = "That file is not an image — please choose a PNG, JPG, WebP or GIF.";
+      return;
+    }
+    const url = URL.createObjectURL(file);
+    const next = new Image();
+    next.onload = () => {
+      img = next; imgName = file.name;
+      $("srcInfo").textContent = file.name + " · " + next.naturalWidth + " × " + next.naturalHeight +
+        " px · " + Math.max(1, Math.round(file.size / 1024)) + " KB";
+      render();
+    };
+    next.onerror = () => {
+      URL.revokeObjectURL(url);
+      $("srcInfo").textContent = "Could not read that image. Try a different file.";
+    };
+    next.src = url;
+  }
+
+  const drop = $("drop"), fileInput = $("file");
+  drop.addEventListener("click", () => fileInput.click());
+  drop.addEventListener("keydown", e => {
+    if (e.key === "Enter" || e.key === " ") { e.preventDefault(); fileInput.click(); }
+  });
+  fileInput.addEventListener("change", () => loadFile(fileInput.files[0]));
+  for (const ev of ["dragenter", "dragover"]) {
+    drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add("over"); });
+  }
+  for (const ev of ["dragleave", "drop"]) {
+    drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove("over"); });
+  }
+  drop.addEventListener("drop", e => loadFile(e.dataTransfer.files[0]));
+  document.addEventListener("paste", e => {
+    const item = [...(e.clipboardData || {}).items || []].find(i => i.type.startsWith("image/"));
+    if (item) loadFile(item.getAsFile());
+  });
+
+  function download(type) {
+    const ext = type === "image/png" ? "png" : "jpg";
+    const quality = Number($("quality").value) / 100;
+    // JPG has no transparency: flatten onto the padding colour first.
+    let out = canvas;
+    if (ext === "jpg" && mode === "cover") {
+      out = document.createElement("canvas");
+      out.width = canvas.width; out.height = canvas.height;
+      const g = out.getContext("2d");
+      g.fillStyle = $("bg").value;
+      g.fillRect(0, 0, out.width, out.height);
+      g.drawImage(canvas, 0, 0);
+    }
+    out.toBlob(blob => {
+      if (!blob) return;
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = fileNameFor(preset, mode, ext);
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    }, type, quality);
+  }
+  $("dlPng").addEventListener("click", () => download("image/png"));
+  $("dlJpg").addEventListener("click", () => download("image/jpeg"));
+
+  renderPlatforms();
+  renderPresets();
+  render();
+}
+</script>
+</body>
+</html>
